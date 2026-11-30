@@ -1,0 +1,1163 @@
+/*
+ * WanYesea-UI · 本插件设置页
+ *
+ * 设计取向：本插件的职责是统一后台视觉，它自己的设置页就不该是一张原生 form-table。
+ * 这里沿用侧边栏 / 二级面板那套卡片语言（圆角卡片、细描边、方形图标块）。
+ *
+ * 侧边栏实时预览已移除，本文件不再需要 .wy-sb__* 组件样式，
+ * 也不再声明 --wy-sb-w —— 设置页与真侧边栏之间不再有需要同步的镜像。
+ *
+ * 作用域：全部限定在 .wy-set / body.wy-set-page 下，绝不影响其它后台页面。
+ */
+
+/* ------------------------------------------------------------------ 变量 */
+
+/*
+ * 这一层是**别名**：把本文件内部沿用的变量名接到 tokens.css 的统一令牌上。
+ *
+ * 之前这里是整份调色板照抄 sidebar.css 一遍，注释里写「与 sidebar.css 同步」——
+ * 要靠人记住同步，就一定会漏。现在取值唯一来源是 tokens.css，
+ * 强调色衍生值统一由 PHP 的 wanyesea_ui_accent_vars() 输出。
+ *
+ * 这里的 var() 都带字面量兜底，
+ * 万一某个页面漏加载令牌，界面仍是你熟悉的那一套。
+ *
+ * 注意 --wy-text / --wy-text-2 / --wy-text-3 必须写成 `--wy-c-text*` 的别名，
+ * 不能图省事直接继承：令牌用的是 `--wy-c-text-3`，本组件用的是 `--wy-text-3`，
+ * 两者不同名，不写别名的话深色下会静默回落到各调用点自带的浅色兜底。
+ * 写成 `--wy-text-3: var(--wy-text-3, …)` 则会构成 CSS 自引用循环被整条丢弃。
+ */
+.wy-set {
+	--wy-accent: var(--wy-c-brand, #3b82f6);
+
+	--wy-sb-bg: var(--wy-c-bg-app, #f6f6f4);
+	--wy-sb-line: var(--wy-c-border, #e5e5e0);
+	--wy-card-bg: var(--wy-c-surface, #ffffff);
+	--wy-card-bg-hover: var(--wy-c-surface-alt, #fbfbf9);
+	--wy-card-line: var(--wy-c-border, #e7e7e2);
+	--wy-badge-bg: var(--wy-c-fill, #f1f1ed);
+	--wy-badge-text: var(--wy-c-fill-text, #6b6b66);
+	--wy-group-text: var(--wy-c-text-muted, #6f6f6a);
+	--wy-soft: var(--wy-c-surface, #ffffff);
+	--wy-soft-strong: var(--wy-c-bg-sunken, #f0f0ec);
+	--wy-hover-bg: var(--wy-c-state-hover, rgba(0, 0, 0, .045));
+
+	--wy-text: var(--wy-c-text, #1d1d1b);
+	--wy-text-2: var(--wy-c-text-2, #5f5f5a);
+	--wy-text-3: var(--wy-c-text-3, #6b6b66);
+
+	/* 设置页自己的补充尺寸 —— 同样走令牌的栅格 / 圆角刻度 */
+	--wy-set-gap: var(--wy-s-5, 18px);
+	--wy-set-radius: var(--wy-r-xl, 14px);
+	--wy-set-inner-radius: var(--wy-r-md, 10px);
+}
+
+/*
+ * 深色 Class 挂在 .wy-set 自身上（templates/settings.php 输出 wy-set--dark）。
+ * tokens.css 的深色名单已包含 .wy-set--dark，只需把不同名的键接过去。
+ */
+.wy-set--dark {
+	--wy-sb-bg: var(--wy-c-bg-app, #1b1b1d);
+	--wy-sb-line: var(--wy-c-border, #2e2e33);
+	--wy-card-bg: var(--wy-c-surface, #26262a);
+	--wy-card-bg-hover: var(--wy-c-surface-alt, #2d2d33);
+	--wy-card-line: var(--wy-c-border, #34343a);
+	--wy-badge-bg: var(--wy-c-fill, #33333a);
+	--wy-badge-text: var(--wy-c-fill-text, #a9a9a2);
+	--wy-group-text: var(--wy-c-text-muted, #86867e);
+	--wy-soft: var(--wy-c-surface, #26262a);
+	--wy-soft-strong: var(--wy-c-bg-sunken, #33333a);
+	--wy-hover-bg: var(--wy-c-state-hover, rgba(255, 255, 255, .06));
+	--wy-text: var(--wy-c-text, #f0f0ee);
+	--wy-text-2: var(--wy-c-text-2, #a9a9a2);
+	--wy-text-3: var(--wy-c-text-3, #a0a098);
+}
+
+/* 深色时把页面底色也换掉，否则深色卡片漂在 #f0f0f1 上会很割裂 */
+body.wy-set-page.wy-ui-dark {
+	background: var(--wy-c-bg-app, #1b1b1d);
+
+	/*
+	 * 上面 .wy-set--dark 那份变量只作用于 .wy-set 子树，而通知条、页脚这些
+	 * **页面级**原生元素是核心插到 .wy-set 外面的，读不到。这里在 body 上
+	 * 再声明一份同值的，页面级规则就能统一走变量，不必到处散落字面量。
+	 */
+	--wy-card-bg: var(--wy-c-surface, #26262a);
+	--wy-card-bg-hover: var(--wy-c-surface-alt, #2d2d33);
+	--wy-card-line: var(--wy-c-border, #34343a);
+	--wy-line: var(--wy-c-border-strong, #4a4a52);
+	--wy-text: var(--wy-c-text, #f0f0ee);
+	--wy-text-2: var(--wy-c-text-2, #a9a9a2);
+	--wy-link: var(--wy-c-link, #6ea8fe);
+	--wy-ok: var(--wy-c-ok, #68de7c);
+	--wy-warn: var(--wy-c-warn, #f0c33c);
+	--wy-err: var(--wy-c-err, #ff8f92);
+}
+
+/*
+ * 原生通知条。
+ *
+ * 设置页刻意不加载 dark.css（那一份管的是非设置页的内容区），但
+ * `admin_notices` 是核心统一插到 `.wp-header-end` 之后的，跟 .wy-set 无关 ——
+ * 漏掉它，「欢迎使用 Zibll」这类提示条就会在深色页面上留一块米黄亮斑，
+ * 而且里面的深色字压在亮底上，跟整页的深色语言完全脱节。
+ *
+ * 处理方式与 dark.css 一致：统一卡片底，语义只靠左侧色条表达 ——
+ * 浅色底（#eff9f1 / #fef8ee / #fcf0f0）直接搬过来只会变成深底上的亮斑。
+ */
+body.wy-set-page.wy-ui-dark .notice,
+body.wy-set-page.wy-ui-dark div.updated,
+body.wy-set-page.wy-ui-dark div.error,
+body.wy-set-page.wy-ui-dark .update-nag {
+	background: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+	box-shadow: none;
+}
+
+body.wy-set-page.wy-ui-dark .notice-success,
+body.wy-set-page.wy-ui-dark div.updated {
+	border-left-color: var(--wy-ok);
+}
+
+body.wy-set-page.wy-ui-dark .notice-warning {
+	border-left-color: var(--wy-warn);
+}
+
+body.wy-set-page.wy-ui-dark .notice-error,
+body.wy-set-page.wy-ui-dark div.error {
+	border-left-color: var(--wy-err);
+}
+
+body.wy-set-page.wy-ui-dark .notice-info {
+	border-left-color: var(--wy-link);
+}
+
+body.wy-set-page.wy-ui-dark .notice p,
+body.wy-set-page.wy-ui-dark .notice-title,
+body.wy-set-page.wy-ui-dark .notice li,
+body.wy-set-page.wy-ui-dark div.updated p,
+body.wy-set-page.wy-ui-dark div.error p {
+	color: var(--wy-text);
+}
+
+body.wy-set-page.wy-ui-dark .notice a,
+body.wy-set-page.wy-ui-dark div.updated a,
+body.wy-set-page.wy-ui-dark div.error a {
+	color: var(--wy-link);
+}
+
+body.wy-set-page.wy-ui-dark .notice-dismiss:before {
+	color: var(--wy-text-2);
+}
+
+body.wy-set-page.wy-ui-dark .notice-dismiss:hover:before,
+body.wy-set-page.wy-ui-dark .notice-dismiss:focus:before {
+	color: var(--wy-text);
+}
+
+/*
+ * 子比主题的品牌粉是**内联样式**（`<b style="color:#ff2f86">`），
+ * 普通选择器赢不了，只能 !important —— 与 dark.css 里那条同源。
+ * 用属性选择器精确圈定颜色字面量，避免误伤通知里的其它 <b>/<strong>。
+ */
+body.wy-set-page.wy-ui-dark [style*="color:#ff2f86"],
+body.wy-set-page.wy-ui-dark [style*="color: #ff2f86"],
+body.wy-set-page.wy-ui-dark [style*="color:#FF2F86"],
+body.wy-set-page.wy-ui-dark [style*="color: #FF2F86"] {
+	color: #ff7ab0 !important;
+}
+
+body.wy-set-page.wy-ui-dark #wpfooter,
+body.wy-set-page.wy-ui-dark #wpfooter p,
+body.wy-set-page.wy-ui-dark #wpfooter a {
+	color: #86867e;
+}
+
+body.wy-set-page.wy-ui-dark #screen-meta-links .show-settings {
+	background: #26262a;
+	border-color: #34343a;
+	color: #a9a9a2;
+}
+
+/* ------------------------------------------------------------------ 骨架 */
+
+.wy-set,
+.wy-set *,
+.wy-set *::before,
+.wy-set *::after {
+	box-sizing: border-box;
+}
+
+.wy-set {
+	color: var(--wy-text);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+	font-size: var(--wy-fs-base, 13px);
+	line-height: 1.5;
+}
+
+/* 面包屑：与二级面板同一套写法 */
+.wy-set__crumb {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	margin: 6px 0 10px;
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-text-3);
+}
+
+.wy-set__crumbsep {
+	width: 6px;
+	height: 6px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	opacity: .7;
+	transform: rotate(-45deg) translate(-1px, -1px);
+}
+
+.wy-set__crumbnow {
+	color: var(--wy-text);
+	font-weight: var(--wy-fw-medium, 500);
+}
+
+.wy-set__form {
+	margin: 0;
+	overflow: visible;
+}
+
+/* ------------------------------------------------------------------ 页头 */
+
+/* 页头：图标 + 标题 / 描述 / 状态胶囊 + 操作。
+ * 几何与二级面板的 .wy-panel__head 对齐，两页切换时视觉重量一致。 */
+.wy-set__head {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--wy-s-3, 12px);
+	margin: 0 0 var(--wy-set-gap);
+	padding: var(--wy-s-4, 16px) var(--wy-s-5, 20px);
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-set-radius);
+	background: var(--wy-card-bg);
+}
+
+/*
+ * 页头图标块用强调色的衍生值。--wy-a-soft / --wy-a-line 由 PHP 现算后写在
+ * .wy-set 的行内样式上（wanyesea_ui_mix()），不依赖 color-mix() ——
+ * 后台浏览器版本参差不齐，能不用新特性就不用。
+ */
+.wy-set__tile {
+	width: 46px;
+	height: 46px;
+	flex: none;
+	border-radius: var(--wy-r-lg, 12px);
+	display: grid;
+	place-items: center;
+	background: var(--wy-a-soft, var(--wy-soft-strong));
+	border: 1px solid var(--wy-a-line, var(--wy-card-line));
+	color: var(--wy-accent);
+}
+
+.wy-set__tile .dashicons {
+	font-size: 22px;
+	width: 22px;
+	height: 22px;
+	line-height: 22px;
+}
+
+.wy-set__meta {
+	flex: 1;
+	min-width: 0;
+}
+
+.wy-set h1.wy-set__title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	font-size: var(--wy-fs-2xl, 17px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1.35;
+	color: var(--wy-text);
+}
+
+.wy-set__ver {
+	flex: none;
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	line-height: 1;
+	padding: 3px 6px;
+	border-radius: var(--wy-r-xs, 6px);
+	background: var(--wy-badge-bg);
+	color: var(--wy-badge-text);
+	font-variant-numeric: tabular-nums;
+}
+
+.wy-set__desc {
+	margin: 4px 0 0;
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1.5;
+	color: var(--wy-text-3);
+}
+
+.wy-set__stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 10px 0 0;
+}
+
+.wy-set__stat {
+	font-size: var(--wy-fs-sm, 11.5px);
+	line-height: 1;
+	padding: 5px 8px;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-badge-bg);
+	color: var(--wy-badge-text);
+	white-space: nowrap;
+}
+
+/*
+ * 状态胶囊：底色是语义色的 13% 淡淡一层，文字用同色系。
+ *
+ * 原来的 #1d9e75 / #d85a30 在这层浅底上分别只有 2.93:1 / 2.94:1 ——
+ * 11.5px 的小字，远低于 AA 的 4.5:1，两种状态都发飘。
+ * 换成同色系压深两档的版本，底色不动，胶囊的观感不变。
+ */
+.wy-set__stat.is-on {
+	background: var(--wy-c-ok-soft, rgba(29, 158, 117, .13));
+	color: var(--wy-c-ok, #10704f);
+}
+
+.wy-set__stat.is-off {
+	background: var(--wy-c-warn-soft, rgba(216, 90, 48, .13));
+	color: var(--wy-c-warn, #a8391a);
+}
+
+/*
+ * 深色下这两枚胶囊**不需要再单独写一份**。
+ *
+ * 原先必须写，是因为取值硬编码在这两个规则里；现在它们引用的是令牌，
+ * 而 body.wy-set-page.wy-ui-dark 已在 tokens.css 的深色名单中 ——
+ * 深色页面读到的一开始就是深色的那组语义色，一行覆盖都不需要。
+ * 这也是「令牌化的收益」最直观的一处：少一份需要人工同步的副本。
+ */
+
+/*
+ * 设置页里的原生按钮（「临时切回原生菜单」这类）。
+ *
+ * 核心的 `.wp-core-ui .button` 是 (0,2,0)，配色方案再叠一层主色 ——
+ * 实测按钮文字被染成 modern 方案的 #3858e9，压在深色页面上只有 2.69:1。
+ * 补到 (0,4,0) 压过核心与配色方案两边。
+ */
+body.wy-set-page.wy-ui-dark .wy-set .button {
+	background: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+	text-shadow: none;
+}
+
+body.wy-set-page.wy-ui-dark .wy-set .button:hover {
+	background: var(--wy-card-bg-hover);
+	border-color: var(--wy-text-2);
+	color: var(--wy-text);
+}
+
+body.wy-set-page.wy-ui-dark .wy-set .button:focus,
+body.wy-set-page.wy-ui-dark .wy-set .button:focus-visible {
+	border-color: var(--wy-link);
+	box-shadow: 0 0 0 1px var(--wy-link);
+	color: var(--wy-text);
+}
+
+/* 主按钮反过来做「亮底深字」，与 dark.css 的处理一致 */
+body.wy-set-page.wy-ui-dark .wy-set .button-primary {
+	background: var(--wy-accent);
+	border-color: var(--wy-accent);
+	/*
+	 * 压在强调色上的文字：原先写死 #1b1b1d，一旦强调色被换成偏暗的品牌色
+	 * （子插件注册表的 accent 可以是任意 hex），对比度立刻塌掉。
+	 * 改用 PHP 按亮度算好的 --wy-a-ink，深色 Chromium / 浅色自动二选一。
+	 */
+	color: var(--wy-a-ink, #1b1b1d);
+	text-shadow: none;
+}
+
+body.wy-set-page.wy-ui-dark .wy-set .button-primary:hover,
+body.wy-set-page.wy-ui-dark .wy-set .button-primary:focus {
+	/* 悬停时提亮一档：品牌弱化令牌，替代原先硬编码的 #a8c7fa */
+	background: var(--wy-c-brand-weak, #a8c7fa);
+	border-color: var(--wy-c-brand-weak, #a8c7fa);
+	color: var(--wy-a-ink, #1b1b1d);
+}
+
+.wy-set__actions {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	align-self: center;
+}
+
+/* ------------------------------------------------------------------ 主列 */
+
+/*
+ * 预览面板移除后只剩主列。保留这一层容器是因为它承载了卡片之间的统一间距，
+ * 主题覆盖模板时也能直接复用。
+ */
+.wy-set__main {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wy-set-gap);
+	min-width: 0;
+}
+
+/* ------------------------------------------------------------------ 卡片 */
+
+.wy-set__card {
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-set-radius);
+	background: var(--wy-card-bg);
+	overflow: hidden;
+}
+
+.wy-set__cardhead {
+	padding: 14px 18px 0;
+}
+
+.wy-set h2.wy-set__cardtitle {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	font-size: var(--wy-fs-lg, 14px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1.4;
+	color: var(--wy-text);
+}
+
+.wy-set__carddesc {
+	margin: 5px 0 0;
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1.55;
+	color: var(--wy-text-3);
+}
+
+.wy-set__carddesc b {
+	color: var(--wy-text-2);
+	font-weight: var(--wy-fw-semibold, 600);
+}
+
+.wy-set__carddesc code,
+.wy-set__fnote code {
+	background: var(--wy-badge-bg);
+	color: var(--wy-text-2);
+	padding: 1px 5px;
+	border-radius: var(--wy-r-xs, 6px);
+	font-size: var(--wy-fs-sm, 11.5px);
+}
+
+.wy-set__cardbody {
+	padding: 4px 18px 16px;
+}
+
+.wy-set__cardbody--flush {
+	padding: 0;
+}
+
+/* ------------------------------------------------------------------ 字段行 */
+
+.wy-set__field {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+	gap: 6px 20px;
+	align-items: start;
+	padding: 14px 0;
+	border-top: 1px dashed var(--wy-card-line);
+}
+
+.wy-set__field:first-child {
+	border-top: 0;
+	padding-top: 10px;
+}
+
+.wy-set__fmeta {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.wy-set__fname {
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1.4;
+	color: var(--wy-text);
+}
+
+.wy-set__fdesc {
+	font-size: var(--wy-fs-sm, 11.5px);
+	line-height: 1.5;
+	color: var(--wy-text-3);
+}
+
+.wy-set__fctrl {
+	min-width: 0;
+	display: flex;
+	justify-content: flex-end;
+}
+
+.wy-set__fnote {
+	margin: 10px 0 0;
+	font-size: var(--wy-fs-sm, 11.5px);
+	line-height: 1.55;
+	color: var(--wy-text-3);
+}
+
+/* ------------------------------------------------------------------ 开关 */
+
+.wy-set__switch {
+	display: inline-flex;
+	align-items: center;
+	cursor: pointer;
+	position: relative;
+}
+
+.wy-set__switch input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.wy-set__track {
+	position: relative;
+	width: 42px;
+	height: 24px;
+	flex: none;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-badge-bg);
+	border: 1px solid var(--wy-card-line);
+	transition: background var(--wy-dur-2, 160ms) ease, border-color var(--wy-dur-2, 160ms) ease;
+}
+
+.wy-set__track::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #fff;
+	/* 与 admin-card.css 里 .wy-adm__track::after 是同一个控件（开关滑块），
+	 * 两处必须同一支阴影 —— 走 --wy-sh-knob。 */
+	box-shadow: var(--wy-sh-knob, 0 1px 2px rgba(0, 0, 0, .2));
+	transition: transform var(--wy-dur-2, 160ms) ease;
+}
+
+.wy-set__switch input:checked + .wy-set__track {
+	background: var(--wy-accent);
+	border-color: var(--wy-accent);
+}
+
+.wy-set__switch input:checked + .wy-set__track::after {
+	transform: translateX(18px);
+}
+
+.wy-set__switch input:focus-visible + .wy-set__track {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ 分段控件 */
+
+.wy-set__seg {
+	display: inline-flex;
+	padding: 3px;
+	gap: 2px;
+	border-radius: var(--wy-r-md, 10px);
+	background: var(--wy-soft-strong);
+	border: 1px solid var(--wy-card-line);
+}
+
+.wy-set__seg label {
+	display: inline-flex;
+}
+
+.wy-set__seg input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: 0;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.wy-set__seg span {
+	display: inline-flex;
+	align-items: center;
+	height: 26px;
+	padding: 0 12px;
+	border-radius: var(--wy-r-sm, 8px);
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-text-2);
+	cursor: pointer;
+	transition: background var(--wy-dur-1, 120ms) ease, color var(--wy-dur-1, 120ms) ease;
+	white-space: nowrap;
+}
+
+.wy-set__seg span:hover {
+	color: var(--wy-text);
+}
+
+.wy-set__seg input:checked + span {
+	background: var(--wy-card-bg);
+	color: var(--wy-text);
+	font-weight: var(--wy-fw-semibold, 600);
+	/* 就近归 --wy-sh-1（.1 → .05）。这是 1px 位移 / 2px 模糊的小投影，
+	 * 透明度减半在这个尺寸上察觉不到；比它重的 --wy-sh-knob（.2）是给圆点的，不合适。 */
+	box-shadow: var(--wy-sh-1, 0 1px 2px rgba(0, 0, 0, .05));
+}
+
+.wy-set__seg input:focus-visible + span {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: 1px;
+}
+
+/* ------------------------------------------------------------------ 滑块 */
+
+.wy-set__range {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+}
+
+.wy-set__range input[type="range"] {
+	flex: 1;
+	min-width: 0;
+	height: 20px;
+	margin: 0;
+	padding: 0;
+	background: none;
+	-webkit-appearance: none;
+	appearance: none;
+	cursor: pointer;
+}
+
+.wy-set__range input[type="range"]::-webkit-slider-runnable-track {
+	height: 4px;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-soft-strong);
+	border: 1px solid var(--wy-card-line);
+}
+
+.wy-set__range input[type="range"]::-webkit-slider-thumb {
+	-webkit-appearance: none;
+	appearance: none;
+	width: 16px;
+	height: 16px;
+	margin-top: -7px;
+	border-radius: 50%;
+	background: var(--wy-accent);
+	border: 2px solid var(--wy-card-bg);
+	/* range 滑块的圆点，与开关滑块同属「控件圆点」类，走 --wy-sh-knob。
+	 * 原本两个伪元素各自写 .25 / 3px 模糊，跟开关滑块的 .2 / 2px 又不一样 —— 收敛到同一支。 */
+	box-shadow: var(--wy-sh-knob, 0 1px 2px rgba(0, 0, 0, .2));
+}
+
+.wy-set__range input[type="range"]::-moz-range-track {
+	height: 4px;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-soft-strong);
+	border: 1px solid var(--wy-card-line);
+}
+
+.wy-set__range input[type="range"]::-moz-range-thumb {
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: var(--wy-accent);
+	border: 2px solid var(--wy-card-bg);
+	/* range 滑块的圆点，与开关滑块同属「控件圆点」类，走 --wy-sh-knob。
+	 * 原本两个伪元素各自写 .25 / 3px 模糊，跟开关滑块的 .2 / 2px 又不一样 —— 收敛到同一支。 */
+	box-shadow: var(--wy-sh-knob, 0 1px 2px rgba(0, 0, 0, .2));
+}
+
+.wy-set__range input[type="range"]:focus-visible {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: 3px;
+	border-radius: var(--wy-r-xs, 6px);
+}
+
+.wy-set__range input[type="number"] {
+	width: 62px;
+	flex: none;
+	height: 30px;
+	margin: 0;
+	padding: 0 6px;
+	border-radius: var(--wy-r-sm, 8px);
+	border: 1px solid var(--wy-card-line);
+	background: var(--wy-card-bg);
+	color: var(--wy-text);
+	font-size: var(--wy-fs-md, 12.5px);
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+	box-shadow: none;
+}
+
+.wy-set__range input[type="number"]:focus {
+	border-color: var(--wy-accent);
+	box-shadow: 0 0 0 1px var(--wy-accent);
+	outline: none;
+}
+
+.wy-set__rangeunit {
+	flex: none;
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-text-3);
+}
+
+/* ------------------------------------------------------------------ 固定文案 */
+
+/*
+ * 品牌区副标题与分组名称是固定文案，页面只做展示。
+ * 视觉上刻意做成「只读」的样子：灰底、常规字重、虚线描边 ——
+ * 一眼能看出它不是输入框，鼠标移上去也不会出现文本光标。
+ */
+.wy-set__static {
+	display: inline-flex;
+	align-items: center;
+	height: 32px;
+	max-width: 300px;
+	padding: 0 10px;
+	border-radius: var(--wy-r-sm, 8px);
+	border: 1px dashed var(--wy-card-line);
+	background: var(--wy-soft-strong);
+	color: var(--wy-text-2);
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: default;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+/* 分组名：四格自适应网格 */
+.wy-set__grid2 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+	gap: 10px;
+	width: 100%;
+}
+
+.wy-set__inline {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.wy-set__inline .wy-set__static {
+	max-width: none;
+	width: 100%;
+}
+
+.wy-set__inlinekey {
+	font-size: var(--wy-fs-xs, 10.5px);
+	line-height: 1;
+	letter-spacing: .08em;
+	text-transform: uppercase;
+	color: var(--wy-text-3);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ------------------------------------------------------------------ 排序列表 */
+
+.wy-set__sort {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	width: 100%;
+}
+
+.wy-set__sortitem {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-set-inner-radius);
+	background: var(--wy-card-bg);
+	transition: border-color var(--wy-dur-1, 120ms) ease, background var(--wy-dur-1, 120ms) ease, box-shadow var(--wy-dur-1, 120ms) ease;
+}
+
+.wy-set__sortitem:hover {
+	border-color: var(--wy-accent);
+	background: var(--wy-card-bg-hover);
+}
+
+/* 刚被移动过的行闪一下，否则点完按钮看不出发生了什么 */
+.wy-set__sortitem.is-moved {
+	animation: wy-set-flash .5s ease;
+}
+
+@keyframes wy-set-flash {
+	0% { box-shadow: 0 0 0 0 var(--wy-accent); }
+	100% { box-shadow: 0 0 0 6px rgba(0, 0, 0, 0); }
+}
+
+.wy-set__sortgrip {
+	flex: none;
+	width: 10px;
+	height: 16px;
+	opacity: .3;
+	background-image: radial-gradient(currentColor 1.2px, transparent 1.2px);
+	background-size: 5px 5px;
+}
+
+.wy-set__sortname {
+	flex: 1;
+	min-width: 0;
+	font-size: var(--wy-fs-md, 12.5px);
+	font-weight: var(--wy-fw-semibold, 600);
+	color: var(--wy-text);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wy-set__sorthint {
+	flex: none;
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-text-3);
+	white-space: nowrap;
+}
+
+.wy-set__sortbtns {
+	flex: none;
+	display: flex;
+	gap: 4px;
+}
+
+.wy-set__sortbtn {
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	margin: 0;
+	display: grid;
+	place-items: center;
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-r-sm, 8px);
+	background: var(--wy-card-bg);
+	color: var(--wy-text-2);
+	cursor: pointer;
+	line-height: 1;
+	box-shadow: none;
+	min-height: 0;
+}
+
+.wy-set__sortbtn:hover:not(:disabled) {
+	color: var(--wy-text);
+	border-color: var(--wy-accent);
+	background: var(--wy-card-bg-hover);
+}
+
+.wy-set__sortbtn:disabled {
+	opacity: .3;
+	cursor: default;
+}
+
+.wy-set__sortbtn:focus-visible {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: 1px;
+}
+
+.wy-set__sortbtn .dashicons {
+	font-size: 15px;
+	width: 15px;
+	height: 15px;
+	line-height: 15px;
+}
+
+/* ------------------------------------------------------------------ 归类 */
+
+.wy-set__filterbar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--wy-card-line);
+}
+
+/*
+ * 同上：图形已在 states.css 的 .wy-ico--search 统一定义（含本类名的兼容），
+ * 这里只留定位。原先与 sidebar.css 的 .wy-sb__searchicon 是两份相同实现。
+ */
+.wy-set__filtericon {
+	position: relative;
+	flex: none;
+	margin-left: 2px;
+}
+
+.wy-set__filterbar input[type="search"] {
+	flex: 1;
+	min-width: 0;
+	height: 30px;
+	margin: 0;
+	padding: 0 10px;
+	border-radius: var(--wy-r-sm, 8px);
+	border: 1px solid var(--wy-card-line);
+	background: var(--wy-card-bg);
+	color: var(--wy-text);
+	font-size: var(--wy-fs-md, 12.5px);
+	box-shadow: none;
+	outline: none;
+}
+
+.wy-set__filterbar input[type="search"]:focus {
+	border-color: var(--wy-accent);
+	box-shadow: 0 0 0 1px var(--wy-accent);
+}
+
+.wy-set__filterbar input[type="search"]::placeholder {
+	color: var(--wy-text-3);
+}
+
+.wy-set__filtercount {
+	flex: none;
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-text-3);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.wy-set__tablewrap {
+	overflow-x: auto;
+}
+
+.wy-set table.wy-set__table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--wy-fs-md, 12.5px);
+	background: none;
+	border: 0;
+}
+
+.wy-set__table th {
+	text-align: left;
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-semibold, 600);
+	letter-spacing: .05em;
+	color: var(--wy-text-3);
+	padding: 8px 12px;
+	background: var(--wy-soft-strong);
+	border-bottom: 1px solid var(--wy-card-line);
+	white-space: nowrap;
+}
+
+.wy-set__table td {
+	padding: 9px 12px;
+	border-top: 1px solid var(--wy-card-line);
+	vertical-align: middle;
+	color: var(--wy-text);
+}
+
+.wy-set__table tbody tr:hover td {
+	background: var(--wy-hover-bg);
+}
+
+/*
+ * 筛选时用 JS 给 <tr> 挂 hidden。UA 的 [hidden]{display:none} 对表格行并非处处可靠，
+ * 这里显式写一条，避免筛选后行还留在原地。
+ */
+.wy-set__table tr[hidden] {
+	display: none;
+}
+
+.wy-set__th-menu,
+.wy-set__td-menu {
+	width: 30%;
+}
+
+.wy-set__th-slug,
+.wy-set__td-slug {
+	width: 34%;
+}
+
+.wy-set__th-auto,
+.wy-set__td-auto {
+	width: 16%;
+}
+
+.wy-set__th-set,
+.wy-set__td-set {
+	width: 20%;
+}
+
+.wy-set__table code {
+	background: var(--wy-badge-bg);
+	color: var(--wy-text-2);
+	padding: 2px 6px;
+	border-radius: var(--wy-r-xs, 6px);
+	font-size: var(--wy-fs-sm, 11.5px);
+	word-break: break-all;
+}
+
+.wy-set__tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-text-2);
+	white-space: nowrap;
+}
+
+.wy-set__tag::before {
+	content: "";
+	flex: none;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--wy-tag, var(--wy-accent));
+}
+
+.wy-set select.wy-set__select {
+	width: 100%;
+	max-width: 100%;
+	height: 30px;
+	margin: 0;
+	padding: 0 24px 0 8px;
+	border-radius: var(--wy-r-sm, 8px);
+	border: 1px solid var(--wy-card-line);
+	background-color: var(--wy-card-bg);
+	color: var(--wy-text);
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1.4;
+	box-shadow: none;
+}
+
+.wy-set select.wy-set__select:focus {
+	border-color: var(--wy-accent);
+	box-shadow: 0 0 0 1px var(--wy-accent);
+	outline: none;
+}
+
+.wy-set__empty {
+	margin: 14px 18px;
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-text-3);
+}
+
+.wy-set__empty[hidden] {
+	display: none;
+}
+
+/* ------------------------------------------------------------------ 代码块 */
+
+.wy-set pre.wy-set__code {
+	margin: 4px 0 0;
+	padding: 14px 16px;
+	border-radius: var(--wy-set-inner-radius);
+	border: 1px solid var(--wy-card-line);
+	background: var(--wy-soft-strong);
+	color: var(--wy-text-2);
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1.6;
+	overflow: auto;
+	white-space: pre;
+	tab-size: 4;
+}
+
+/* ------------------------------------------------------------------ 底部提交 */
+/* 与子插件 .wy-adm__foot 同一套粘底白卡片（z-index / 阴影约定） */
+
+.wy-set__foot {
+	position: sticky;
+	bottom: 0;
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: var(--wy-set-gap);
+	padding: 14px 18px;
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-set-radius);
+	background: var(--wy-card-bg);
+	box-shadow: var(--wy-sh-4, 0 -2px 12px rgba(0, 0, 0, .06));
+}
+
+.wy-set__footnote {
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-text-3);
+}
+
+/* ------------------------------------------------------------------ 响应式 */
+
+/*
+ * 断点统一到 960（原为 900）。
+ *
+ * 960 是本插件自己的「侧栏变抽屉」分界；设置页在 960 以下内容区已经没有
+ * 侧边栏占位，可用宽度反而变大 —— 但字段行是「标签列 + 300px 控件列」的两列
+ * 网格，可用宽度到 960 这一档就开始发挤，提前一点塌成单列更稳。
+ * 900 是当初随手挑的，与其它文件对不上，已收敛。
+ */
+@media screen and (max-width: 960px) {
+	.wy-set__head {
+		flex-wrap: wrap;
+	}
+
+	.wy-set__actions {
+		width: 100%;
+		align-self: stretch;
+	}
+
+	.wy-set__field {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wy-set__fctrl {
+		justify-content: flex-start;
+	}
+
+	.wy-set__static {
+		max-width: none;
+	}
+}
+
+@media screen and (max-width: 782px) {
+	.wy-set__sorthint {
+		display: none;
+	}
+
+	.wy-set__table {
+		min-width: 640px;
+	}
+
+	.wy-set__foot {
+		flex-wrap: wrap;
+	}
+}
+
+/* ------------------------------------------------------------------ 减少动效 */
+
+@media (prefers-reduced-motion: reduce) {
+	.wy-set__track,
+	.wy-set__track::after,
+	.wy-set__seg span,
+	.wy-set__sortitem,
+	.wy-set__sortbtn {
+		transition: none !important;
+		animation: none !important;
+	}
+}

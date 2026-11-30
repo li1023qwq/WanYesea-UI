@@ -1,0 +1,779 @@
+/*
+ * WanYesea-UI · 子插件设置页公共样式
+ *
+ * 作用域：.wy-adm / body.wy-adm-page
+ * VIP / API 等子插件共用；各插件自己的补充样式另建文件并依赖本文件。
+ */
+
+/* ------------------------------------------------------------------ 变量 */
+
+/*
+ * 变量：这一层是**别名**，把 --wy-adm-* 接到 tokens.css 的统一令牌上。
+ *
+ * 之前这里是第三份完整调色板（sidebar.css、settings.css 之后），
+ * 三份各自写着同样的六个色值、各自维护一套深色分支。
+ * 1.6.0 起字面量只存在于 tokens.css；这里只做键名映射，
+ * 每个 var() 都带字面量兜底，漏加载令牌时界面仍是熟悉的那一套。
+ */
+.wy-adm {
+	--wy-adm-accent: var(--wy-c-brand, #3b82f6);
+	--wy-adm-card-bg: var(--wy-c-surface, #ffffff);
+	--wy-adm-card-bg-hover: var(--wy-c-surface-alt, #fbfbf9);
+	--wy-adm-card-line: var(--wy-c-border, #e7e7e2);
+	--wy-adm-line: var(--wy-c-border-strong, #dcdcd7);
+	--wy-adm-text: var(--wy-c-text, #1d1d1b);
+	--wy-adm-text-2: var(--wy-c-text-2, #5f5f5a);
+	--wy-adm-text-3: var(--wy-c-text-3, #6b6b66);
+	--wy-adm-badge-bg: var(--wy-c-fill, #f1f1ed);
+	--wy-adm-badge-text: var(--wy-c-fill-text, #6b6b66);
+	--wy-adm-soft-strong: var(--wy-c-bg-sunken, #f0f0ec);
+	--wy-adm-hover-bg: var(--wy-c-state-hover, rgba(0, 0, 0, .045));
+
+	--wy-adm-gap: var(--wy-s-5, 18px);
+	--wy-adm-radius: var(--wy-r-xl, 14px);
+	--wy-adm-inner-radius: var(--wy-r-md, 10px);
+}
+
+.wy-adm--dark {
+	--wy-adm-card-bg: var(--wy-c-surface, #26262a);
+	--wy-adm-card-bg-hover: var(--wy-c-surface-alt, #2d2d33);
+	--wy-adm-card-line: var(--wy-c-border, #34343a);
+	--wy-adm-line: var(--wy-c-border-strong, #4a4a52);
+	--wy-adm-text: var(--wy-c-text, #f0f0ee);
+	--wy-adm-text-2: var(--wy-c-text-2, #a9a9a2);
+	--wy-adm-text-3: var(--wy-c-text-3, #a0a098);
+	--wy-adm-badge-bg: var(--wy-c-fill, #33333a);
+	--wy-adm-badge-text: var(--wy-c-fill-text, #a9a9a2);
+	--wy-adm-soft-strong: var(--wy-c-bg-sunken, #33333a);
+	--wy-adm-hover-bg: var(--wy-c-state-hover, rgba(255, 255, 255, .06));
+}
+
+body.wy-adm-page {
+	--wy-adm-card-bg: var(--wy-c-surface, #ffffff);
+	--wy-adm-card-line: var(--wy-c-border, #e7e7e2);
+	--wy-adm-line: var(--wy-c-border-strong, #dcdcd7);
+	--wy-adm-text: var(--wy-c-text, #1d1d1b);
+	--wy-adm-text-2: var(--wy-c-text-2, #5f5f5a);
+	--wy-adm-link: var(--wy-c-link, #2271b1);
+	--wy-adm-ok: var(--wy-c-ok, #10704f);
+	--wy-adm-warn: var(--wy-c-warn, #a8391a);
+	--wy-adm-err: var(--wy-c-err, #a8391a);
+}
+
+body.wy-adm-page.wy-ui-dark {
+	background: var(--wy-c-bg-app, #1b1b1d);
+	--wy-adm-card-bg: var(--wy-c-surface, #26262a);
+	--wy-adm-card-line: var(--wy-c-border, #34343a);
+	--wy-adm-line: var(--wy-c-border-strong, #4a4a52);
+	--wy-adm-text: var(--wy-c-text, #f0f0ee);
+	--wy-adm-text-2: var(--wy-c-text-2, #a9a9a2);
+	--wy-adm-link: var(--wy-c-link, #6ea8fe);
+	--wy-adm-ok: var(--wy-c-ok, #68de7c);
+	--wy-adm-warn: var(--wy-c-warn, #f0c33c);
+	--wy-adm-err: var(--wy-c-err, #ff8f92);
+}
+
+body.wy-adm-page.wy-ui-dark #wpcontent,
+body.wy-adm-page.wy-ui-dark #wpbody,
+body.wy-adm-page.wy-ui-dark #wpbody-content {
+	background-color: transparent;
+}
+
+body.wy-adm-page.wy-ui-dark .notice,
+body.wy-adm-page.wy-ui-dark div.updated,
+body.wy-adm-page.wy-ui-dark div.error,
+body.wy-adm-page.wy-ui-dark .update-nag {
+	background: var(--wy-adm-card-bg);
+	border-color: var(--wy-adm-line);
+	color: var(--wy-adm-text);
+	box-shadow: none;
+}
+
+body.wy-adm-page.wy-ui-dark .notice-success,
+body.wy-adm-page.wy-ui-dark div.updated {
+	border-left-color: var(--wy-adm-ok);
+}
+
+body.wy-adm-page.wy-ui-dark .notice-warning {
+	border-left-color: var(--wy-adm-warn);
+}
+
+body.wy-adm-page.wy-ui-dark .notice-error,
+body.wy-adm-page.wy-ui-dark div.error {
+	border-left-color: var(--wy-adm-err);
+}
+
+body.wy-adm-page.wy-ui-dark #wpfooter,
+body.wy-adm-page.wy-ui-dark #wpfooter p,
+body.wy-adm-page.wy-ui-dark #wpfooter a {
+	color: #86867e;
+}
+
+body.wy-adm-page.wy-ui-dark .wy-adm .button {
+	background: var(--wy-adm-card-bg);
+	border-color: var(--wy-adm-line);
+	color: var(--wy-adm-text);
+	text-shadow: none;
+}
+
+body.wy-adm-page.wy-ui-dark .wy-adm .button-primary {
+	background: var(--wy-adm-accent);
+	border-color: var(--wy-adm-accent);
+	color: #1b1b1d;
+}
+
+/* ------------------------------------------------------------------ 骨架 */
+
+.wy-adm,
+.wy-adm *,
+.wy-adm *::before,
+.wy-adm *::after {
+	box-sizing: border-box;
+}
+
+.wy-adm {
+	color: var(--wy-adm-text);
+	/* 原先这里漏了 "Helvetica Neue"，与其余三份不一致 —— 统一走字体令牌 */
+	font-family: var(--wy-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif);
+	font-size: var(--wy-fs-base, 13px);
+	line-height: 1.5;
+	overflow: visible;
+}
+
+.wy-adm__crumb {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	margin: 6px 0 10px;
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-adm-text-3);
+}
+
+.wy-adm__crumbsep {
+	width: 6px;
+	height: 6px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	opacity: .7;
+	transform: rotate(-45deg) translate(-1px, -1px);
+}
+
+.wy-adm__crumbnow {
+	color: var(--wy-adm-text);
+	font-weight: var(--wy-fw-medium, 500);
+}
+
+.wy-adm__form {
+	margin: 0;
+}
+
+.wy-adm__head {
+	display: flex;
+	align-items: flex-start;
+	gap: 14px;
+	margin: 0 0 var(--wy-adm-gap);
+	padding: 16px 18px;
+	border: 1px solid var(--wy-adm-card-line);
+	border-radius: var(--wy-adm-radius);
+	background: var(--wy-adm-card-bg);
+}
+
+.wy-adm__tile {
+	width: 46px;
+	height: 46px;
+	flex: none;
+	border-radius: var(--wy-r-lg, 12px);
+	display: grid;
+	place-items: center;
+	background: var(--wy-adm-a-soft, var(--wy-adm-soft-strong));
+	border: 1px solid var(--wy-adm-a-line, var(--wy-adm-card-line));
+	color: var(--wy-adm-accent);
+}
+
+.wy-adm__tile .dashicons {
+	font-size: 22px;
+	width: 22px;
+	height: 22px;
+	line-height: 22px;
+}
+
+.wy-adm__meta {
+	flex: 1;
+	min-width: 0;
+}
+
+.wy-adm h1.wy-adm__title {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap; /* 标题可能带「晚夜深秋·」前缀，窄屏允许折行而不是挤掉版本徽章 */
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	font-size: var(--wy-fs-2xl, 17px);
+	font-weight: var(--wy-fw-semibold, 600);
+	color: var(--wy-adm-text);
+}
+
+.wy-adm__ver {
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	padding: 3px 6px;
+	border-radius: var(--wy-r-xs, 6px);
+	background: var(--wy-adm-badge-bg);
+	color: var(--wy-adm-badge-text);
+}
+
+.wy-adm__desc {
+	margin: 4px 0 0;
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-adm-text-3);
+}
+
+.wy-adm__stats {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 10px 0 0;
+}
+
+.wy-adm__stat {
+	font-size: var(--wy-fs-sm, 11.5px);
+	padding: 5px 8px;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-adm-badge-bg);
+	color: var(--wy-adm-badge-text);
+}
+
+.wy-adm__stat.is-on {
+	background: rgba(29, 158, 117, .13);
+	color: #10704f;
+}
+
+.wy-adm__stat.is-off {
+	background: rgba(216, 90, 48, .13);
+	color: #a8391a;
+}
+
+body.wy-adm-page.wy-ui-dark .wy-adm__stat.is-on {
+	background: rgba(104, 222, 124, .16);
+	color: var(--wy-adm-ok);
+}
+
+body.wy-adm-page.wy-ui-dark .wy-adm__stat.is-off {
+	background: rgba(255, 143, 146, .16);
+	color: var(--wy-adm-err);
+}
+
+.wy-adm__actions {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	align-self: center;
+}
+
+.wy-adm__main {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+/*
+ * 主列 / 面板内相邻块的纵向留白。
+ * 不用 flex gap：依赖插件常把多张卡再包进 <form>，gap 传不下去会贴死；
+ * 改用相邻边距后，直接子节点与「表单里的卡片」都能靠下面的规则吃到同一套空隙。
+ */
+.wy-adm__main > * + *,
+.wy-adm__panel > * + * {
+	margin-top: var(--wy-adm-gap);
+}
+
+/* ------------------------------------------------------------------ Tab */
+
+.wy-adm__tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 0 0 var(--wy-adm-gap);
+}
+
+.wy-adm__tab {
+	appearance: none;
+	border: 1px solid var(--wy-adm-card-line);
+	background: var(--wy-adm-card-bg);
+	color: var(--wy-adm-text-2);
+	border-radius: var(--wy-r-full, 999px);
+	padding: 7px 14px;
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1;
+	cursor: pointer;
+	transition: background var(--wy-dur-2, 160ms) var(--wy-ease, ease),
+	            border-color var(--wy-dur-2, 160ms) var(--wy-ease, ease),
+	            color var(--wy-dur-2, 160ms) var(--wy-ease, ease);
+}
+
+.wy-adm__tab:hover {
+	background: var(--wy-adm-card-bg-hover);
+	color: var(--wy-adm-text);
+}
+
+/*
+ * 选中标签的字色：压在实心强调色上，必须自动选深 / 浅。
+ * 原先写死 #fff，深色模式下再写一条 #1b1b1d 覆盖 —— 两处都是字面量，
+ * 而子插件注册表的 accent 可以是任意 hex（比如偏亮的黄），
+ * 白字压上去直接不可读。现在由 PHP 按亮度算好的 --wy-adm-a-ink 给。
+ */
+.wy-adm__tab.is-active {
+	background: var(--wy-adm-accent);
+	border-color: var(--wy-adm-accent);
+	color: var(--wy-adm-a-ink, #ffffff);
+}
+
+.wy-adm__panel {
+	display: none;
+	flex-direction: column;
+}
+
+.wy-adm__panel.is-active {
+	display: flex;
+}
+
+/*
+ * 提交中。
+ *
+ * 原先这里自己压暗 + 挡点击，与 UI 插件设置页那边「转圈」是两套视觉 ——
+ * 同一个后台、同一次保存，一个转圈一个只是变灰，用户以为后者卡住了。
+ *
+ * 统一交给 states.css 的 .is-loading（admin-card.js 会给提交按钮挂上它）。
+ * 这里只留一条兜底：万一某个子插件的老模板没被 JS 覆盖到，
+ * is-saving 至少还能挡住重复提交。
+ */
+.wy-adm__form.is-saving button[type="submit"],
+.wy-adm__form.is-saving input[type="submit"] {
+	pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ 卡片 */
+
+.wy-adm__card {
+	border: 1px solid var(--wy-adm-card-line);
+	border-radius: var(--wy-adm-radius);
+	background: var(--wy-adm-card-bg);
+	overflow: hidden;
+}
+
+/*
+ * 上下相邻卡片强制留白（与 --wy-adm-gap 一致）。
+ * 覆盖「panel/main → form → card」这种中间多包一层的结构；
+ * 与上方 `> * + *` 撞在同一张卡上时只是同值重复，不会叠成双倍。
+ * 横向栅格里由 grid 自己的 gap 负责，这里清掉以免侧向排布被顶歪。
+ */
+.wy-adm__card + .wy-adm__card {
+	margin-top: var(--wy-adm-gap);
+}
+
+.wy-adm__grid2 > .wy-adm__card + .wy-adm__card,
+.wy-adm__grid3 > .wy-adm__card + .wy-adm__card,
+.wy-adm__grid4 > .wy-adm__card + .wy-adm__card {
+	margin-top: 0;
+}
+
+.wy-adm__cardhead {
+	padding: 14px 18px 0;
+}
+
+.wy-adm h2.wy-adm__cardtitle {
+	margin: 0;
+	padding: 0;
+	font-size: var(--wy-fs-lg, 14px);
+	font-weight: var(--wy-fw-semibold, 600);
+	color: var(--wy-adm-text);
+}
+
+.wy-adm__carddesc {
+	margin: 5px 0 0;
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1.55;
+	color: var(--wy-adm-text-3);
+}
+
+.wy-adm__carddesc code,
+.wy-adm__fnote code {
+	background: var(--wy-adm-badge-bg);
+	color: var(--wy-adm-text-2);
+	padding: 1px 5px;
+	border-radius: var(--wy-r-xs, 6px);
+	font-size: var(--wy-fs-sm, 11.5px);
+}
+
+.wy-adm__cardbody {
+	padding: 4px 18px 16px;
+}
+
+.wy-adm__cardbody--flush {
+	padding: 0;
+}
+
+.wy-adm__callout {
+	margin: 10px 0 0;
+	padding: 10px 12px;
+	border-radius: var(--wy-adm-inner-radius);
+	border: 1px solid var(--wy-adm-card-line);
+	background: var(--wy-adm-soft-strong);
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1.55;
+	color: var(--wy-adm-text-2);
+}
+
+.wy-adm__callout--info {
+	border-left: 3px solid var(--wy-adm-link);
+}
+
+.wy-adm__callout--warn {
+	border-left: 3px solid #d85a30;
+}
+
+/* ------------------------------------------------------------------ 字段 */
+
+.wy-adm__field {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 320px);
+	gap: 6px 20px;
+	align-items: start;
+	padding: 14px 0;
+	border-top: 1px dashed var(--wy-adm-card-line);
+}
+
+.wy-adm__field:first-child {
+	border-top: 0;
+	padding-top: 10px;
+}
+
+.wy-adm__field.is-hidden {
+	display: none;
+}
+
+.wy-adm__fmeta {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.wy-adm__fname {
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-semibold, 600);
+	color: var(--wy-adm-text);
+}
+
+.wy-adm__fsub {
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-adm-text-3);
+}
+
+.wy-adm__fdesc {
+	font-size: var(--wy-fs-sm, 11.5px);
+	line-height: 1.5;
+	color: var(--wy-adm-text-3);
+}
+
+.wy-adm__fctrl {
+	min-width: 0;
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.wy-adm__input,
+.wy-adm__select {
+	width: 100%;
+	max-width: 320px;
+	padding: 7px 10px;
+	border: 1px solid var(--wy-adm-line);
+	border-radius: var(--wy-r-sm, 8px);
+	background: var(--wy-adm-card-bg);
+	color: var(--wy-adm-text);
+	font-size: var(--wy-fs-base, 13px);
+}
+
+.wy-adm__input:focus,
+.wy-adm__select:focus {
+	border-color: var(--wy-adm-accent);
+	box-shadow: 0 0 0 1px var(--wy-adm-accent);
+	outline: none;
+}
+
+.wy-adm__input--sm {
+	max-width: 120px;
+}
+
+.wy-adm__checks {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	align-items: flex-end;
+}
+
+.wy-adm__check {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-adm-text-2);
+	cursor: pointer;
+}
+
+.wy-adm__radios {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	justify-content: flex-end;
+}
+
+.wy-adm__radio {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-adm-text-2);
+	cursor: pointer;
+}
+
+.wy-adm__fnote {
+	margin: 10px 0 0;
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-adm-text-3);
+}
+
+/* ------------------------------------------------------------------ 开关 */
+
+.wy-adm__switch {
+	display: inline-flex;
+	align-items: center;
+	cursor: pointer;
+	position: relative;
+}
+
+.wy-adm__switch input {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.wy-adm__track {
+	display: block;
+	position: relative;
+	width: 42px;
+	height: 24px;
+	flex: none;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-adm-badge-bg);
+	border: 1px solid var(--wy-adm-card-line);
+	transition: background var(--wy-dur-2, 160ms), border-color var(--wy-dur-2, 160ms);
+}
+
+.wy-adm__track::after {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	background: #fff;
+	/*
+	 * 开关滑块是 16px 的圆点，不是容器 —— 容器级的 --wy-sh-1（.05）压在这么小的
+	 * 面积上等于没有。走角色令牌 --wy-sh-knob（本就是 .2，零变化）。
+	 */
+	box-shadow: var(--wy-sh-knob, 0 1px 2px rgba(0, 0, 0, .2));
+	transition: transform var(--wy-dur-2, 160ms);
+}
+
+.wy-adm__switch input:checked + .wy-adm__track {
+	background: var(--wy-adm-accent);
+	border-color: var(--wy-adm-accent);
+}
+
+.wy-adm__switch input:checked + .wy-adm__track::after {
+	transform: translateX(18px);
+}
+
+/* ------------------------------------------------------------------ Repeater */
+
+.wy-adm__repeater {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	width: 100%;
+}
+
+.wy-adm__repitem {
+	border: 1px solid var(--wy-adm-card-line);
+	border-radius: var(--wy-adm-inner-radius);
+	background: var(--wy-adm-soft-strong);
+	padding: 12px;
+}
+
+.wy-adm__rephead {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 10px;
+}
+
+.wy-adm__reptitle {
+	font-size: var(--wy-fs-md, 12.5px);
+	font-weight: var(--wy-fw-semibold, 600);
+	color: var(--wy-adm-text);
+}
+
+.wy-adm__repbody {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+}
+
+.wy-adm__repfield > label:not(.wy-adm__switch) {
+	display: block;
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-adm-text-3);
+	margin-bottom: 4px;
+}
+
+.wy-adm__repfield .wy-adm__switch {
+	display: inline-flex;
+}
+
+.wy-adm__repfield .wy-adm__input,
+.wy-adm__repfield .wy-adm__select {
+	max-width: none;
+}
+
+.wy-adm__repactions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+/* ------------------------------------------------------------------ 媒体 */
+
+.wy-adm__media {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	width: 100%;
+}
+
+.wy-adm__mediapreview {
+	width: 48px;
+	height: 48px;
+	border-radius: var(--wy-r-sm, 8px);
+	border: 1px solid var(--wy-adm-card-line);
+	object-fit: cover;
+	background: var(--wy-adm-badge-bg);
+}
+
+.wy-adm__mediaurl {
+	flex: 1;
+	min-width: 120px;
+}
+
+/* ------------------------------------------------------------------ 页脚 */
+
+/*
+ * 粘底保存条：VIP / API / wallpaper / AI 共用。
+ * UI 自己的设置页用 .wy-set__foot，视觉约定保持一致（z-index / 白卡片 / 阴影）。
+ */
+.wy-adm__form {
+	overflow: visible;
+}
+
+.wy-adm .wy-adm__foot,
+.wy-adm__foot {
+	position: sticky;
+	bottom: 0;
+	z-index: 20;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: var(--wy-adm-gap);
+	padding: 14px 18px;
+	border: 1px solid var(--wy-adm-card-line, #e7e7e2);
+	border-radius: var(--wy-adm-radius, var(--wy-r-xl, 14px));
+	background: var(--wy-adm-card-bg, #fff);
+	box-shadow: var(--wy-sh-4, 0 -2px 12px rgba(0, 0, 0, .06));
+}
+
+.wy-adm .wy-adm__footnote,
+.wy-adm__footnote {
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-adm-text-3, #6b6b66);
+}
+
+/* 浅色主按钮跟注册表强调色；压过 .wp-core-ui .button-primary */
+body.wy-adm-page .wy-adm .button.button-primary,
+body.wy-adm-page .wy-adm .wp-core-ui .button-primary {
+	background: var(--wy-adm-accent, #2271b1) !important;
+	border-color: var(--wy-adm-accent, #2271b1) !important;
+	color: #fff !important;
+	text-shadow: none !important;
+	box-shadow: none !important;
+}
+
+body.wy-adm-page .wy-adm .button.button-primary:hover,
+body.wy-adm-page .wy-adm .button.button-primary:focus,
+body.wy-adm-page .wy-adm .wp-core-ui .button-primary:hover,
+body.wy-adm-page .wy-adm .wp-core-ui .button-primary:focus {
+	filter: brightness(1.06);
+	background: var(--wy-adm-accent, #2271b1) !important;
+	border-color: var(--wy-adm-accent, #2271b1) !important;
+	color: #fff !important;
+}
+
+body.wy-adm-page.wy-ui-dark .wy-adm .button.button-primary,
+body.wy-adm-page.wy-ui-dark .wy-adm .wp-core-ui .button-primary,
+body.wy-adm-page.wy-ui-dark .wy-adm .button.button-primary:hover,
+body.wy-adm-page.wy-ui-dark .wy-adm .button.button-primary:focus {
+	color: #1b1b1d !important;
+	filter: none;
+}
+
+/* 归位到 960（1.7.0）：tokens.css 的断点约定里，平板档就是 960，
+ * 设置页（settings.css）也照此塌单列。公共层此前用 782，于是 783~960px
+ * 这一档出现「UI 设置页已单列、附属插件页还是双列」的错位 ——
+ * 两张同样结构的设置页在同一个宽度下排版不同。 */
+@media (max-width: 960px) {
+	.wy-adm__head {
+		flex-wrap: wrap;
+	}
+
+	.wy-adm__actions {
+		width: 100%;
+		justify-content: flex-end;
+	}
+
+	.wy-adm__field {
+		grid-template-columns: 1fr;
+	}
+
+	.wy-adm__fctrl {
+		justify-content: flex-start;
+	}
+
+	.wy-adm__repbody {
+		grid-template-columns: 1fr;
+	}
+
+	.wy-adm .wy-adm__foot,
+	.wy-adm__foot {
+		flex-wrap: wrap;
+	}
+}

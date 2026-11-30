@@ -1,0 +1,437 @@
+/*
+ * WanYesea-UI · 统一交互状态
+ *
+ * 本插件的四套界面（侧边栏 / 二级面板 / 仪表盘 / 设置页）此前各自实现
+ * hover 反馈，口径完全不一致：
+ *
+ *   侧栏卡片 hover  换边框色
+ *   二级面板卡 hover 上浮 1px + 换边框色
+ *   仪表盘卡 hover  上浮 2px + 投影
+ *   设置页排序行 hover 换边框色 + 换背景
+ *
+ * 而 press（按下）在整个插件里一处都没有 —— 鼠标按下去和没按一样，
+ * 点击的「实感」只靠页面跳转来体现。disabled 只有排序按钮那一处，
+ * loading 则完全缺席：提交表单时按钮不会变样，慢网络下唯一的反馈
+ * 是浏览器标签页上的小圈。
+ *
+ * 本文件统一补齐五态：rest / hover / focus-visible / press / disabled，
+ * 外加 loading 与骨架屏。
+ *
+ * 加载顺序：**在组件样式之后**（assets.php 里排在最后）。这是刻意的 ——
+ * 本文件的选择器几乎都带状态伪类，优先级天然高于各民族文件的常态规则，
+ * 因此能稳稳压过它们，也就不需要到处写 !important。
+ */
+
+/* ====================================================================
+ * 1. 通用图标原语
+ *
+ * 此前同一个图形在多个文件里被重画：`div.updated` 之外最典型的是
+ * 「放大镜」——sidebar.css 的 .wy-sb__searchicon 与 settings.css 的
+ * .wy-set__filtericon 是逐字节相同的两份实现；方向箭头（6px 方块
+ * 旋 45°）则有 .wy-sb__gchev / .wy-sb__go / .wy-panel__cgo /
+ * .wy-subsheet__go / .wy-panel__crumbsep 五个副本。
+ *
+ * 这里抽出一份可复用的工具类。既有类保留不动（改动面太大），
+ * 新写界面一律用 .wy-ico。
+ * ================================================================= */
+
+.wy-ico {
+	position: relative;
+	display: inline-block;
+	flex: none;
+	box-sizing: border-box;
+	color: inherit;
+}
+
+/* 搜索：圆环 + 斜把手
+ *
+ * 兼容名单里三个类名是这套图形的历史实现：
+ *   .wy-sb__searchicon   侧边栏搜索框（sidebar.css）
+ *   .wy-set__filtericon   设置页归类筛选框（settings.css）
+ * 两者原先是逐字节相同的两份 CSS 画法。现在图形只在这里定义一次，
+ * sidebar / settings 里只留各自的定位（left / margin），改图形改这一处即可。 */
+.wy-ico--search,
+.wy-sb__searchicon,
+.wy-set__filtericon {
+	width: 11px;
+	height: 11px;
+	border: 1.5px solid currentColor;
+	border-radius: 50%;
+	/* 原实现把颜色写死在 border / background 上；工具类靠 currentColor，
+	 * 这里显式给一档三级文字色，保证继承不到文字色时仍是同样的观感。 */
+	color: var(--wy-c-text-3, #6b6b66);
+}
+
+.wy-ico--search::after,
+.wy-sb__searchicon::after,
+.wy-set__filtericon::after {
+	content: "";
+	position: absolute;
+	right: -5px;
+	bottom: -3px;
+	width: 6px;
+	height: 1.5px;
+	background: currentColor;
+	border-radius: 1px;
+	transform: rotate(45deg);
+}
+
+/* 箭头基类：一个 6px 方块留两条边，旋 45° 成尖角
+ *
+ * 兼容名单里三个类名同样是历史实现，全部是「朝右尖角」，
+ * 原先在 sidebar.css 里各写一遍（其中一个还比另外两个大了 1px）：
+ *   .wy-sb__go        侧边栏卡片角标
+ *   .wy-panel__cgo    二级面板卡片角标
+ *   .wy-subsheet__go  移动端底部浮层条目角标
+ * 统一到 6px，图形只在这里定义一次。 */
+.wy-ico--chev,
+.wy-sb__go,
+.wy-panel__cgo,
+.wy-subsheet__go {
+	width: 6px;
+	height: 6px;
+	border: 1.5px solid currentColor;
+	border-top-color: transparent;
+	border-left-color: transparent;
+	color: var(--wy-c-text-3, #6b6b66);
+}
+
+/* 这三个历史类名本身就是「朝右」，方向在此固定，无需额外加方向类 */
+.wy-sb__go,
+.wy-panel__cgo,
+.wy-subsheet__go {
+	transform: rotate(-45deg);
+}
+
+.wy-ico--chev-right { transform: rotate(-45deg); }   /* › */
+.wy-ico--chev-down  { transform: rotate(45deg); }    /* ⌄ */
+.wy-ico--chev-left  { transform: rotate(135deg); }   /* ‹ */
+.wy-ico--chev-up    { transform: rotate(-135deg); }  /* ˆ */
+
+/* 排序手柄：两列三点 */
+.wy-ico--grip {
+	width: 10px;
+	height: 16px;
+	opacity: .35;
+	background-image: radial-gradient(currentColor 1.2px, transparent 1.2px);
+	background-size: 5px 5px;
+}
+
+/* 关闭叉 */
+.wy-ico--close {
+	width: 13px;
+	height: 13px;
+}
+
+.wy-ico--close::before,
+.wy-ico--close::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 100%;
+	height: 1.6px;
+	margin-top: -.8px;
+	border-radius: 1px;
+	background: currentColor;
+}
+
+.wy-ico--close::before { transform: rotate(45deg); }
+.wy-ico--close::after  { transform: rotate(-45deg); }
+
+/* ====================================================================
+ * 2. 按下态（press）
+ *
+ * 此前全插件缺失。统一：位移类反馈的上浮量在按下时收回一半，
+ * 非位移类则叠一层稍深的罩子 —— 共同点是「按下的一瞬间往下沉」。
+ * ================================================================= */
+
+/* 位移反馈型：抬起 -> 按下回到一半，模拟被按住 */
+.wy-panel__card:active,
+.wy-dash__card:active {
+	transform: translateY(-1px);
+	box-shadow: var(--wy-sh-1);
+}
+
+.wy-dash__card:active {
+	transform: translateY(0);
+}
+
+/* 按键型：沉下去 px 级，并去掉 hover 的抬升阴影 */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold > .ab-item:active,
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__morebtn:active,
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__trigger:active,
+.wy-set__sortbtn:active:not(:disabled),
+.wy-subsheet__close:active {
+	background: var(--wy-c-state-active, rgba(0, 0, 0, .08));
+	transform: translateY(1px);
+	box-shadow: none;
+}
+
+/* ====================================================================
+ * 3. 禁用态
+ *
+ * 此前只有 .wy-set__sortbtn:disabled 一处。统一规则：
+ *   文字类  —— 降透明度 + 去掉指针
+ *   表单控件 —— 加灰底，一眼看出「这个现在改不了」
+ *   链接卡片 —— 去掉 hover 位移，鼠标仍是 default
+ * ================================================================= */
+
+.wy-panel__card[aria-disabled="true"],
+.wy-panel__card.is-disabled,
+.wy-dash__card[aria-disabled="true"],
+.wy-dash__card.is-disabled,
+.wy-sb__card.is-disabled,
+.wy-adm__card[aria-disabled="true"],
+.wy-adm__card.is-disabled {
+	cursor: default;
+	opacity: .45;
+	pointer-events: none;
+	box-shadow: none;
+}
+
+.wy-panel__card[aria-disabled="true"]:hover,
+.wy-panel__card.is-disabled:hover,
+.wy-dash__card[aria-disabled="true"]:hover,
+.wy-dash__card.is-disabled:hover,
+.wy-sb__card.is-disabled:hover {
+	transform: none;
+	border-color: var(--wy-c-border, #e7e7e2);
+	background: var(--wy-c-surface, #ffffff);
+}
+
+.wy-set input:disabled,
+.wy-set select:disabled,
+.wy-set textarea:disabled,
+.wy-adm input:disabled,
+.wy-adm select:disabled,
+.wy-adm textarea:disabled {
+	cursor: not-allowed;
+	opacity: 1;
+	/* 直取令牌而非各组件的 --wy-text-3 别名：本文件要同时服务
+	 * sidebar / settings / admin 三套作用域，令牌保证任何一处都解析得到。 */
+	color: var(--wy-c-text-3, #6b6b66);
+	background-color: var(--wy-c-fill, #f1f1ed);
+	border-color: var(--wy-c-border, #e7e7e2);
+	border-style: dashed;
+	box-shadow: none;
+}
+
+.wy-set .button:disabled,
+.wy-set .button[disabled],
+.wy-adm .button:disabled,
+.wy-adm .button[disabled],
+/* ui-kit.css 的自绘按钮不继承 WP 核心 .button，这里单独补上，
+ * 否则 :disabled 只有浏览器默认的手型，没有「压灰」的统一口径 */
+.wy-adm__btn:disabled,
+.wy-adm__btn[disabled] {
+	cursor: not-allowed !important;
+	opacity: .45;
+	box-shadow: none;
+	transform: none;
+}
+
+/* 开关控件的禁用态：轨道压暗，滑块停住 */
+.wy-set__switch input:disabled + .wy-set__track,
+.wy-adm__switch input:disabled + .wy-adm__track {
+	cursor: not-allowed;
+	opacity: .45;
+}
+
+/* ====================================================================
+ * 4. 加载态
+ *
+ * 此前完全没有。约定：任意容器打 `.is-loading` 或 `aria-busy="true"`
+ * 即进入 busy —— 自带一层薄罩 + 转圈，同时拦掉点击避免重复提交。
+ *
+ * 提交按钮推荐用法：`<button class="button button-primary" data-wy-submit>`
+ * 由各自的 JS 在提交时加 is-loading。
+ * ================================================================= */
+
+.wy-spin {
+	display: inline-block;
+	flex: none;
+	width: 14px;
+	height: 14px;
+	border: 2px solid currentColor;
+	border-top-color: transparent;
+	border-radius: 50%;
+	opacity: .85;
+	animation: wy-spin-rotate .6s linear infinite;
+	vertical-align: -2px;
+}
+
+@keyframes wy-spin-rotate {
+	to { transform: rotate(360deg); }
+}
+
+/*
+ * 提交按钮。
+ *
+ * ⚠️ 这里有个容易踩空的点：转圈是用 `::after` 画的，而 `::after` 的
+ * `color: currentColor` 会**继承按钮自身**的颜色 —— 按钮被设成
+ * `color: transparent` 之后，伪元素也跟着透明，转圈画出来是隐形的，
+ * 按钮看上去就是「文字没了、什么也没发生」。
+ *
+ * 所以伪元素必须显式给色，且要分变体：
+ *   默认按钮     → --wy-c-text-2（浅底 / 深底都看得见）
+ *   主按钮       → --wy-a-ink（压在强调色实心块上，由 PHP 按亮度算好）
+ */
+[data-wy-submit].is-loading,
+.wy-set button.is-loading,
+.wy-adm button.is-loading,
+.wy-adm__btn.is-loading,
+.wy-adm .wy-adm__form.is-saving button[type="submit"] {
+	position: relative;
+	cursor: progress;
+	pointer-events: none;
+	/* 文字留位、变透明：既不跳动布局，也腾出中间给转圈 */
+	color: transparent !important;
+	text-shadow: none;
+}
+
+[data-wy-submit].is-loading::after,
+.wy-set button.is-loading::after,
+.wy-adm button.is-loading::after,
+.wy-adm__btn.is-loading::after,
+.wy-adm .wy-adm__form.is-saving button[type="submit"]::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 14px;
+	height: 14px;
+	margin: -7px 0 0 -7px;
+	border: 2px solid currentColor;
+	border-top-color: transparent;
+	border-radius: 50%;
+	animation: wy-spin-rotate .6s linear infinite;
+	/* 不写 color 就会被按钮的 transparent 传染，见上面注释 */
+	color: var(--wy-c-text-2, #5f5f5a);
+}
+
+/* 实心主按钮上换成 on-accent 反色，否则深灰转圈压在蓝底上发闷 */
+[data-wy-submit].is-loading.button-primary::after,
+.wy-set button.is-loading.button-primary::after,
+.wy-adm button.is-loading.button-primary::after,
+.wy-adm .wy-adm__form.is-saving button.button-primary::after,
+/* ui-kit.css 的实心变体：主按钮与危险按钮同样是实心块，一样要反色。
+ * 此前只认 WP 核心的 .button-primary，导致 .wy-adm__btn--primary 保存时
+ * 转圈是白压白 —— 隐形。 */
+.wy-adm__btn--primary.is-loading::after,
+.wy-adm__btn--danger.is-loading::after {
+	color: var(--wy-a-ink, #ffffff);
+}
+
+/*
+ * input[type=submit] 走另一条路。
+ *
+ * 表单型按钮是**替换元素**，伪元素在它上面根本不渲染 ——
+ * 硬套上面那套只会得到一个「文字透明、又没有转圈」的空按钮，
+ * 比不改更糟。所以这类只做压暗 + 挡点击，不做文字透明。
+ */
+.wy-set input[type="submit"].is-loading,
+.wy-adm input[type="submit"].is-loading,
+.wy-adm .wy-adm__form.is-saving input[type="submit"] {
+	cursor: progress;
+	pointer-events: none;
+	opacity: .6;
+}
+
+/* 容器级 busy：整块压一层半透明罩 + 居中转圈，内容仍可读 */
+.wy-set__card.is-loading,
+.wy-adm__card.is-loading,
+.wy-panel.is-loading,
+.is-loading[aria-busy="true"] {
+	position: relative;
+	pointer-events: none;
+}
+
+.wy-set__card.is-loading::after,
+.wy-adm__card.is-loading::after,
+.wy-panel.is-loading::after,
+.is-loading[aria-busy="true"]::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: var(--wy-z-base);
+	border-radius: inherit;
+	background: var(--wy-c-surface, #ffffff);
+	opacity: .45;
+}
+
+/* ====================================================================
+ * 5. 骨架屏
+ *
+ * 用于「数据还在路上」的首屏占位，比转圈更能交代页面结构。
+ * ================================================================= */
+
+.wy-skeleton {
+	display: block;
+	width: 100%;
+	height: 1em;
+	border-radius: var(--wy-r-xs, 6px);
+	background: var(--wy-c-fill, #f1f1ed);
+	animation: wy-skeleton-pulse 1.4s var(--wy-ease) infinite;
+}
+
+.wy-skeleton--title { height: 20px; width: 42%; }
+.wy-skeleton--text  { height: 12px; margin-top: var(--wy-s-2); }
+.wy-skeleton--text:nth-of-type(3) { width: 76%; }
+.wy-skeleton--tile  {
+	width: var(--wy-s-8);
+	height: var(--wy-s-8);
+	border-radius: var(--wy-r-sm);
+}
+
+@keyframes wy-skeleton-pulse {
+	0%, 100% { opacity: 1; }
+	50%      { opacity: .45; }
+}
+
+/* ====================================================================
+ * 6. 焦点可见环
+ *
+ * 此前四处 focus-visible 各写一遍：offset 分别用了 1px / 2px / -2px / -3px，
+ * 键盘 Tab 走过整个后台时焦点框忽大忽小。统一到这里，保证同一份线宽与留白。
+ * 组件文件里原有的 :focus-visible 规则仍然生效（它们先声明、这里后覆盖），
+ * 只有当它们没写全时才由这里兜底。
+ * ================================================================= */
+
+.wy-sb__card:focus-visible,
+.wy-sb__ghead:focus-visible,
+.wy-panel__card:focus-visible,
+.wy-dash__card:focus-visible,
+.wy-set__sortitem:focus-visible,
+.wy-subsheet__item:focus-visible {
+	outline: var(--wy-ring-width) solid var(--wy-ring-color);
+	outline-offset: var(--wy-ring-offset);
+}
+
+/* ====================================================================
+ * 7. 减少动效偏好
+ *
+ * 组件文件各有一条 prefers-reduced-motion，但只覆盖了各自的类名。
+ * 这里把全插件的动画统一关掉 —— 顺序在最前面那条规则也更保险。
+ * ================================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+	.wy-spin,
+	[data-wy-submit].is-loading::after,
+	.wy-set button.is-loading::after,
+	.wy-adm button.is-loading::after,
+	.wy-adm__btn.is-loading::after,
+	.wy-skeleton,
+	.wy-set__sortitem.is-moved {
+		animation: none !important;
+	}
+
+	.wy-spin,
+	[data-wy-submit].is-loading::after,
+	.wy-set button.is-loading::after,
+	.wy-adm button.is-loading::after,
+	.wy-adm__btn.is-loading::after {
+		border-top-color: currentColor;
+		opacity: .35;
+	}
+}

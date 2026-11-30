@@ -1,0 +1,10 @@
+dist/
+release-notes.md
+# 历史内部设计记录仅保留在本地，不纳入公开仓库
+docs/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+!.env.example

@@ -1,0 +1,18 @@
+# GitHub 发布包仅保留 WordPress 运行所需的文件。
+.git/
+.github/
+.gitignore
+.distignore
+.editorconfig
+.gitattributes
+dist/
+docs/
+tests/
+README.md
+README.en.md
+release-notes.md
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*

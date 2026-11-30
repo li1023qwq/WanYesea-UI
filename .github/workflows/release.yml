@@ -1,0 +1,69 @@
+name: Check and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['7.0', '7.4', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+      - name: Lint PHP files
+        run: git ls-files -z '*.php' | xargs -0 -n1 php -l
+      - name: Check plugin contracts
+        run: php tests/contract-self-check.php
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release version and notes
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          plugin_version="$(sed -nE 's/^ \* Version: *([^ ]+).*/\1/p' wanyesea-ui.php | head -n 1)"
+          constant_version="$(sed -nE "s/^define\('WANYESEA_UI_VERSION', '([^']+)'\);/\1/p" wanyesea-ui.php | head -n 1)"
+          test -n "$version" && test "$version" = "$plugin_version" && test "$version" = "$constant_version" || {
+            printf 'Tag, plugin header and version constant differ: %s / %s / %s\n' "$version" "$plugin_version" "$constant_version"
+            exit 1
+          }
+          awk -v tag="$GITHUB_REF_NAME" '
+            $0 == "## " tag { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md || { printf 'Missing release notes for %s\n' "$GITHUB_REF_NAME"; exit 1; }
+      - name: Package installable plugin
+        run: |
+          mkdir -p dist/WanYesea-UI
+          rsync -a --exclude-from=.distignore ./ dist/WanYesea-UI/
+          test -f dist/WanYesea-UI/wanyesea-ui.php
+          test -f dist/WanYesea-UI/LICENSE
+          test ! -e dist/WanYesea-UI/tests
+          test ! -e dist/WanYesea-UI/docs
+          test ! -e dist/WanYesea-UI/release-notes.md
+          (cd dist && zip -qr WanYesea-UI.zip WanYesea-UI)
+          unzip -t dist/WanYesea-UI.zip
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: WanYesea-UI ${{ github.ref_name }}
+          body_path: release-notes.md
+          files: dist/WanYesea-UI.zip

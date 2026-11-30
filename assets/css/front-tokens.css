@@ -1,0 +1,146 @@
+/*
+ * WanYesea-UI · 前台设计令牌（front-tokens）
+ * =====================================================================
+ * 句柄：`wanyesea-ui-front-tokens`，由 wanyesea_ui_front_enqueue() 入队。
+ * 位置：前台层最前 —— front.css 与各插件的 base.css 都排在它之后。
+ *
+ * 与 tokens.css 的关系
+ * ---------------------------------------------------------------------
+ * tokens.css 是**后台**的真相源（在 :root 上定义 --wy-c-* 等）。
+ * 它不在这里复用，原因是后台令牌的取值是按 WP 后台的灰阶调的
+ * （#f6f6f4 / #5f5f5a…），压在前台默认主题的白底上会偏黄偏灰。
+ * 前台另立一套 --wy-f-*，取值按默认主题（Twenty Twenty-Five 一类）的
+ * 中性灰阶对齐，两套互不污染。
+ *
+ * 亮 / 暗
+ * ---------------------------------------------------------------------
+ * 只提供亮色一套。理由：WordPress 默认主题（Twenty Twenty-Four / Twenty-Five）
+ * 默认就是浅色，`prefers-color-scheme` 并不能代表站点当前配色 ——
+ * 系统是暗色、站点是浅色时跟着系统走会得到「深卡片压在白底上」，
+ * 比不跟随更糟。站点若确实要深色前台，用下面的过滤器覆盖取值即可：
+ *
+ *     add_filter('wanyesea_ui_front_vars', function ($vars) {
+ *         $vars['surface'] = '#26262a';
+ *         $vars['text']    = '#f0f0ee';
+ *         return $vars;
+ *     });
+ *
+ * 该过滤器的结果会由 PHP 以内联样式输出在 .wanyesea-fallback 上，
+ * 覆盖本文件的字面量（内联样式优先级高于样式表，无需 !important）。
+ * =====================================================================
+ */
+
+:root {
+	/* ---------------------------------------------------------------
+	 * 1. 表面与文字
+	 *
+	 * 对比度（白底 #ffffff 上）：
+	 *   --wy-f-text    #24292f  14.7:1
+	 *   --wy-f-text-2  #656d76   5.0:1   ← 正文次级，过 AA
+	 *   --wy-f-text-3  #8c959f   3.2:1   ← 只用于非正文（计数、占位）
+	 * 改取值前请重算这三个数。
+	 * ------------------------------------------------------------- */
+	--wy-f-bg: #ffffff;
+	--wy-f-surface: #ffffff;
+	--wy-f-surface-alt: #fbfcfd;
+	--wy-f-sunken: #f6f8fa;
+	--wy-f-sunken-2: #eef1f5;
+
+	--wy-f-text: #24292f;
+	--wy-f-text-2: #656d76;
+	--wy-f-text-3: #8c959f;
+
+	--wy-f-border: rgba(27, 31, 36, 0.13);
+	--wy-f-border-strong: rgba(27, 31, 36, 0.22);
+
+	/* ---------------------------------------------------------------
+	 * 2. 强调色与语义色
+	 *
+	 * 语义色都是「能压在自身 13% 浅底上的深色」，不是图标原色 ——
+	 * 直接用 #1d9e75 之类压浅底只有 2.9:1，读不出来。
+	 * ------------------------------------------------------------- */
+	--wy-f-accent: #2f6fed;
+	--wy-f-accent-ink: #ffffff;
+	--wy-f-accent-soft: rgba(47, 111, 237, 0.12);
+
+	--wy-f-ok: #10704f;
+	--wy-f-ok-soft: rgba(16, 112, 79, 0.12);
+
+	--wy-f-warn: #8a5300;
+	--wy-f-warn-soft: rgba(138, 83, 0, 0.12);
+
+	--wy-f-err: #b3261e;
+	--wy-f-err-soft: rgba(179, 38, 30, 0.12);
+
+	--wy-f-info: #1a5fd0;
+	--wy-f-info-soft: rgba(26, 95, 208, 0.12);
+
+	/* ---------------------------------------------------------------
+	 * 3. 间距（4pt 栅格）· 圆角 · 阴影 · 动效
+	 * ------------------------------------------------------------- */
+	--wy-f-s-1: 4px;
+	--wy-f-s-2: 8px;
+	--wy-f-s-3: 12px;
+	--wy-f-s-4: 16px;
+	--wy-f-s-5: 20px;
+	--wy-f-s-6: 24px;
+	--wy-f-s-8: 32px;
+
+	--wy-f-r-sm: 6px;
+	--wy-f-r-md: 8px;
+	--wy-f-r-lg: 10px;
+	--wy-f-r-xl: 14px;
+	--wy-f-r-full: 999px;
+
+	--wy-f-sh-1: 0 1px 2px rgba(15, 23, 42, 0.05);
+	--wy-f-sh-2: 0 6px 22px rgba(15, 23, 42, 0.08);
+	--wy-f-sh-pop: 0 12px 36px rgba(15, 23, 42, 0.22);
+
+	--wy-f-ease: cubic-bezier(.4, 0, .2, 1);
+	--wy-f-dur-1: 120ms;
+	--wy-f-dur-2: 160ms;
+
+	--wy-f-ring: 0 0 0 3px var(--wy-f-accent-soft);
+
+	/* ---------------------------------------------------------------
+	 * 4. 版心
+	 *
+	 * 与子比的 --mian-max-width 分开命名：这里是「默认主题下我们要多宽」，
+	 * 不跟着主题的设置走（主题不在，也就没有那个设置）。
+	 * ------------------------------------------------------------- */
+	--wy-f-max-width: 1200px;
+
+	--wy-f-font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+		"Microsoft YaHei", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+/* =====================================================================
+ * 主题变量垫片（UI 版）
+ *
+ * 与各插件 base.css 里的同名垫片是**同一件事**，区别只在取值来源：
+ * 这里全部指向 --wy-f-* 令牌，所以改一个令牌就能改整个前台；
+ * base.css 那份是自包含的字面量（插件单独安装时没有本文件可用）。
+ *
+ * 特异性 (0,3,1) 高于 base.css 的 (0,2,1) —— 谁后加载都不影响结果。
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front {
+	--main-bg-color: var(--wy-f-surface);
+	--main-color: var(--wy-f-text);
+	--muted-2-color: var(--wy-f-text-2);
+	--muted-3-color: var(--wy-f-text-3);
+	--muted-4-color: var(--wy-f-text-3);
+	--muted-bg-color: var(--wy-f-sunken);
+	--muted-bg-2-color: var(--wy-f-sunken-2);
+	--main-border-color: var(--wy-f-border);
+	--theme-color: var(--wy-f-accent);
+	--key-color: var(--wy-f-accent);
+	--main-radius: var(--wy-f-r-lg);
+	--main-shadow: var(--wy-f-sh-2);
+	--mian-max-width: var(--wy-f-max-width);
+
+	--wy-fb-blue: var(--wy-f-info);
+	--wy-fb-red: var(--wy-f-err);
+	--wy-fb-green: var(--wy-f-ok);
+	--wy-fb-yellow: var(--wy-f-warn);
+	--wy-fb-gray: var(--wy-f-text-2);
+}

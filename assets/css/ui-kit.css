@@ -1,0 +1,813 @@
+/*
+ * WanYesea-UI · 公共组件层（原子组件）· 1.7.0
+ * =====================================================================
+ * 定位
+ * ---------------------------------------------------------------------
+ *   tokens.css     取值唯一真相源        （已有）
+ *   admin-card.css 页面骨架 + 字段行     （已有，布局）
+ *   ui-kit.css     **原子组件**          （本文件，1.7.0 新增）
+ *   states.css     统一五态，最后加载     （已有）
+ *
+ * 句柄：`wanyesea-ui-kit`，由 wanyesea_ui_enqueue_kit() 入队。
+ * 依赖：wanyesea-ui-tokens（+ 附属插件页面上再加 wanyesea-ui-admin-card）。
+ * 两条加载路径都会带上它 —— 主插件的 assets.php，以及附属插件的
+ * admin-shell.php::wanyesea_ui_admin_enqueue()。
+ *
+ * 为什么要有这一层
+ * ---------------------------------------------------------------------
+ * admin-card.css 只提供了「卡片 / 字段 / 开关 / Repeater / 媒体 / 粘底条」。
+ * 可附属插件真正需要的那几个原子组件 —— 语义胶囊、等宽标签、表格、通知条、
+ * 空态、步骤条、对话框 —— 公共层一个都没有，于是五家各自造了一遍：
+ *
+ *   语义胶囊   VIP .wy-adm__pill        License .wy-ls-badge（四变体）
+ *   AI  .wya-badge（六变体）
+ *   等宽标签   VIP .wy-adm__tag
+ *   表格       VIP .wy-adm__table       License .wy-ls-table + .widefat 覆写
+ *   通知条     License .wy-ls-note/__warn/__danger   AI .wya-backup-notice
+ *   空态       VIP .wy-adm__empty       License .wy-ls-empty
+ *   步骤条     VIP .wy-adm__steps       wallpaper .wy-wp-steps
+ *   对话框     License .wy-ls-modal
+ *
+ * 这和 UI-DESIGN.md 里第 18/19 条记的「放大镜被逐字节重画两份、方向箭头
+ * 五个副本」是同一个病 —— 只是换到了附属插件层，1.5.2 那一轮没扫到。
+ *
+ * 本文件的做法是「收编」，不是重写
+ * ---------------------------------------------------------------------
+ * 1. 取值取自附属插件现有实现里最完整的那一份（VIP 的胶囊、License 的表格），
+ *    因此列上去不会改变任何既有页面的观感；
+ * 2. 全部改用 tokens 令牌 —— 这是它们原本缺的那一步（三家 CSS 引用
+ *    --wy-c-* 的次数是 0，改主色 / 切深色时它们原地不动）；
+ * 3. **不删任何既有类名**。VIP 的 .wy-adm--vip .wy-adm__pill 等仍照常生效
+ *    （两个类的优先级高于本文件的一个类），收编后由各插件自行删重复块。
+ *
+ * 加载顺序：admin-card.css 之后、states.css 之前。
+ * 这样 states.css 的按下 / 禁用 / 加载态仍然压得住这里的常态规则。
+ * ===================================================================== */
+
+/* ====================================================================
+ * 0. 变量补齐
+ *
+ * --wy-adm-soft 是一个**从来没被声明过**的变量，但 License 在 2 处引用了它
+ * （.wy-ls-filter 的底色、.wy-ls-code 的底色）。带字面量兜底的写法让这个
+ * 笔误一直没暴露：浅色下兜底值 #f6f7f7 恰好接近预期，深色下依然近白 ——
+ * 而压在它上面的字色走 --wy-adm-text-3（深色 = #a0a098），近白底 + 浅灰字，
+ * 基本读不出来。这里补上，深色分支自动跟着走。
+ * ==================================================================== */
+
+.wy-adm,
+body.wy-adm-page {
+	--wy-adm-soft: var(--wy-c-bg-sunken, #f0f0ec);
+}
+
+.wy-adm--dark,
+body.wy-adm-page.wy-ui-dark {
+	--wy-adm-soft: var(--wy-c-bg-sunken, #33333a);
+}
+
+/* ====================================================================
+ * 1. 按钮
+ *
+ * 公共层此前对按钮只做了**上色**（.button-primary 走强调色，且带 !important），
+ * 几何一概继承 WP 核心：圆角 3px、字号 13px、内边距 0 10px。
+ * 而 tokens 的圆角刻度里根本没有 3px —— 按钮是整套界面里唯一一个
+ * 「半径对不上刻度」的控件，在卡片（10/14px）旁边尤其明显。
+ *
+ * 这里把几何补齐到与 tokens 一致，配色仍交给上面已有的规则，不重复。
+ * 注意用的是 `body.wy-adm-page .wy-adm` 前缀（0,3,0），能压过 WP 的
+ * `.wp-core-ui .button`（0,2,0），又不必上 !important。
+ * ==================================================================== */
+
+body.wy-adm-page .wy-adm .button,
+body.wy-adm-page .wy-adm input[type="submit"],
+body.wy-adm-page .wy-adm button[type="submit"] {
+	min-height: 30px;
+	padding: 0 12px;
+	line-height: 28px;
+	border-radius: var(--wy-r-sm, 8px);
+	font-size: var(--wy-fs-md, 12.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	text-shadow: none;
+	transition: background-color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            border-color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            transform var(--wy-dur-1, 120ms) var(--wy-ease, ease);
+}
+
+/* WP 的另外两档尺寸，保持比例（否则 button-large 的文字会偏上） */
+body.wy-adm-page .wy-adm .button.button-large {
+	min-height: 34px;
+	padding: 0 14px;
+	line-height: 32px;
+	font-size: var(--wy-fs-base, 13px);
+}
+
+body.wy-adm-page .wy-adm .button.button-small {
+	min-height: 26px;
+	padding: 0 8px;
+	line-height: 24px;
+	font-size: var(--wy-fs-sm, 11.5px);
+}
+
+/* 按下：沉 1px。WP 核心的 .button:active 只移动背景不位移，缺「被按住」的手感 */
+body.wy-adm-page .wy-adm .button:active,
+body.wy-adm-page .wy-adm input[type="submit"]:active {
+	transform: translateY(1px);
+	box-shadow: none;
+}
+
+/*
+ * 焦点环统一走令牌。
+ * WP 用 box-shadow 画环（0 0 0 1px #fff, 0 0 0 3px #2271b1），
+ * 颜色写死、且与其它控件的 outline 方案是两套。这里换成令牌环并清掉阴影，
+ * 免得出现「双重环」。
+ */
+body.wy-adm-page .wy-adm .button:focus,
+body.wy-adm-page .wy-adm .button:focus-visible,
+body.wy-adm-page .wy-adm input[type="submit"]:focus,
+body.wy-adm-page .wy-adm input[type="submit"]:focus-visible {
+	outline: var(--wy-ring-width, 2px) solid var(--wy-ring-color, #3b82f6);
+	outline-offset: var(--wy-ring-offset, 1px);
+	box-shadow: none;
+}
+
+/* 深色下主按钮的字色由 admin-card.css 定为 #1b1b1d，这里不再插手 */
+
+/* --------------------------------------------------------------- 自绘按钮 */
+
+/*
+ * .wy-adm__btn —— 不依赖 WP 核心 .button 的按钮。
+ *
+ * 用途：UI 插件自己的页面（没有 body.wy-adm-page）、以及需要「次要 / 幽灵 /
+ * 危险」三个变体的场合。核心 .button 只有 default / primary 两档，
+ * 附属插件要一个「危险」按钮就只能回去写内联样式。
+ */
+.wy-adm__btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--wy-s-1, 4px);
+	height: 30px;
+	padding: 0 12px;
+	border: 1px solid var(--wy-adm-line, var(--wy-c-border-strong, #dcdcd7));
+	border-radius: var(--wy-r-sm, 8px);
+	background: var(--wy-adm-card-bg, var(--wy-c-surface, #fff));
+	color: var(--wy-adm-text, var(--wy-c-text, #1d1d1b));
+	font: inherit;
+	font-size: var(--wy-fs-md, 12.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	line-height: 1;
+	cursor: pointer;
+	transition: background-color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            border-color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            transform var(--wy-dur-1, 120ms) var(--wy-ease, ease);
+}
+
+.wy-adm__btn:hover {
+	background: var(--wy-adm-card-bg-hover, var(--wy-c-surface-alt, #fbfbf9));
+	border-color: var(--wy-adm-accent, var(--wy-c-brand, #3b82f6));
+	color: var(--wy-adm-text, var(--wy-c-text, #1d1d1b));
+}
+
+.wy-adm__btn:active {
+	background: var(--wy-c-state-active, rgba(0, 0, 0, .08));
+	transform: translateY(1px);
+}
+
+.wy-adm__btn:focus-visible {
+	outline: var(--wy-ring-width, 2px) solid var(--wy-ring-color, #3b82f6);
+	outline-offset: var(--wy-ring-offset, 1px);
+}
+
+/* 实心强调色：文字色取 PHP 按亮度算好的 --wy-adm-a-ink */
+.wy-adm__btn--primary {
+	background: var(--wy-adm-accent, var(--wy-c-brand, #3b82f6));
+	border-color: var(--wy-adm-accent, var(--wy-c-brand, #3b82f6));
+	color: var(--wy-adm-a-ink, #fff);
+}
+
+.wy-adm__btn--primary:hover {
+	background: var(--wy-adm-a-line, var(--wy-c-brand-weak, #93b8fd));
+	border-color: var(--wy-adm-a-line, var(--wy-c-brand-weak, #93b8fd));
+}
+
+/* 幽灵：无描边，仅悬停时浮出底色 */
+.wy-adm__btn--ghost {
+	background: transparent;
+	border-color: transparent;
+	color: var(--wy-adm-text-2, var(--wy-c-text-2, #5f5f5a));
+}
+
+.wy-adm__btn--ghost:hover {
+	background: var(--wy-adm-badge-bg, var(--wy-c-fill, #f1f1ed));
+	border-color: transparent;
+	color: var(--wy-adm-text, var(--wy-c-text, #1d1d1b));
+}
+
+/* 危险：语义色描边 + 文字，悬停才填实 */
+.wy-adm__btn--danger {
+	color: var(--wy-c-err, #b3261e);
+	border-color: var(--wy-c-err-soft, rgba(179, 38, 30, .12));
+}
+
+.wy-adm__btn--danger:hover {
+	background: var(--wy-c-err-soft, rgba(179, 38, 30, .12));
+	border-color: var(--wy-c-err, #b3261e);
+	color: var(--wy-c-err, #b3261e);
+}
+
+.wy-adm__btn--sm {
+	height: 26px;
+	padding: 0 9px;
+	font-size: var(--wy-fs-sm, 11.5px);
+}
+
+.wy-adm__btn--icon {
+	width: 30px;
+	padding: 0;
+}
+
+/* ====================================================================
+ * 2. 卡片图标位
+ *
+ * 原来只有 .wy-adm__tile（46px，页头用）。卡片里的小图标块
+ * （preview 页的 .card__tile）公共层没有，于是仪表盘 .wy-dash__tile、
+ * 侧边栏 .wy-sb__tile 各写一份尺寸。这里补一个 40px 的中间档。
+ * ==================================================================== */
+
+.wy-adm__cardtile {
+	width: 40px;
+	height: 40px;
+	flex: none;
+	display: grid;
+	place-items: center;
+	border-radius: var(--wy-r-lg, 12px);
+	background: var(--wy-adm-a-soft, var(--wy-adm-soft-strong, #f0f0ec));
+	border: 1px solid var(--wy-adm-a-line, var(--wy-adm-card-line, #e7e7e2));
+	color: var(--wy-adm-accent, var(--wy-c-brand, #3b82f6));
+}
+
+.wy-adm__cardtile .dashicons {
+	font-size: 20px;
+	width: 20px;
+	height: 20px;
+	line-height: 20px;
+}
+
+/* 卡片 + 图标位的组合（原 preview 的 .card--tile）
+ * ⚠️ display: flex 不能省 —— .wy-adm__card 本身不是 flex 容器，
+ * 只写 flex-direction 等于整条规则失效（图标位会掉到标题上方）。 */
+.wy-adm__card--tile {
+	display: flex;
+	flex-direction: row;
+	align-items: flex-start;
+	gap: var(--wy-s-3, 12px);
+	padding: var(--wy-s-4, 16px);
+}
+
+.wy-adm__card--tile .wy-adm__cardbody {
+	flex: 1;
+	min-width: 0;
+	padding: 0;
+}
+
+/* ====================================================================
+ * 3. 语义胶囊 .wy-adm__pill
+ *
+ * 收编：VIP .wy-adm__pill（is-ok / is-err）、License .wy-ls-badge
+ *      （--ok/--muted/--warn/--bad）、AI .wya-badge（六变体）。
+ * 补齐：is-warn / is-info / is-muted —— 三家各缺一半，凑不出完整四态。
+ * ==================================================================== */
+
+.wy-adm__pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 9px;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-adm-badge-bg, var(--wy-c-fill, #f1f1ed));
+	color: var(--wy-adm-badge-text, var(--wy-c-fill-text, #6b6b66));
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	line-height: 1;
+	white-space: nowrap;
+}
+
+/* 前置圆点取自 currentColor，因此改 color 即改点 —— 不必再为每个变体写一遍 */
+.wy-adm__pill::before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	flex: none;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+.wy-adm__pill.is-ok,
+.wy-adm__pill--ok {
+	background: var(--wy-c-ok-soft, rgba(29, 158, 117, .13));
+	color: var(--wy-c-ok, #10704f);
+}
+
+.wy-adm__pill.is-warn,
+.wy-adm__pill--warn {
+	background: var(--wy-c-warn-soft, rgba(216, 90, 48, .13));
+	color: var(--wy-c-warn, #a8391a);
+}
+
+.wy-adm__pill.is-err,
+.wy-adm__pill--err {
+	background: var(--wy-c-err-soft, rgba(179, 38, 30, .12));
+	color: var(--wy-c-err, #b3261e);
+}
+
+.wy-adm__pill.is-info,
+.wy-adm__pill--info {
+	background: var(--wy-c-info-soft, rgba(34, 113, 177, .12));
+	color: var(--wy-c-info, #2271b1);
+}
+
+/* 中性：不表态的计数、版本号、类型名 */
+.wy-adm__pill.is-muted,
+.wy-adm__pill--muted,
+.wy-adm__pill--plain {
+	background: var(--wy-adm-badge-bg, var(--wy-c-fill, #f1f1ed));
+	color: var(--wy-adm-badge-text, var(--wy-c-fill-text, #6b6b66));
+}
+
+/* 无圆点版本（数字计数、短代码） */
+.wy-adm__pill--dotless::before {
+	display: none;
+}
+
+/* ====================================================================
+ * 4. 等宽标签 .wy-adm__tag
+ *
+ * 收编 VIP .wy-adm__tag。位置：表格里放接口路径、License Key、
+ * 版本号这类「机器串」—— 与语义胶囊的分工是「胶囊表态，标签标物」。
+ * ==================================================================== */
+
+.wy-adm__tag {
+	display: inline-block;
+	padding: 2px 6px;
+	border-radius: var(--wy-r-xs, 6px);
+	background: var(--wy-adm-badge-bg, var(--wy-c-fill, #f1f1ed));
+	color: var(--wy-adm-text-2, var(--wy-c-text-2, #5f5f5a));
+	font-family: var(--wy-font-mono, ui-monospace, Menlo, Consolas, monospace);
+	font-size: var(--wy-fs-sm, 11.5px);
+	line-height: 1.5;
+	word-break: break-all;
+}
+
+/* ====================================================================
+ * 5. 表格
+ *
+ * 收编：VIP .wy-adm__table / .wy-adm__tablewrap（自绘，token 化了一半）；
+ *      License .wy-ls-table 与它对 .widefat / .striped 的一串深色覆写
+ *      （覆写里 11 处字面量，深色下靠 !important 硬顶）。
+ *
+ * 做法：给一个不带任何 .widefat 依赖的自绘表格，语义色 / 描边 / 悬停
+ * 全走令牌。附属插件把 `<table class="widefat striped">` 换成
+ * `<table class="wy-adm__table">` 即可，原地拿下那些深色覆写。
+ * ==================================================================== */
+
+.wy-adm__tablewrap {
+	overflow-x: auto;
+	border: 1px solid var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+	border-radius: var(--wy-adm-inner-radius, var(--wy-r-md, 10px));
+	background: var(--wy-adm-card-bg, var(--wy-c-surface, #fff));
+}
+
+table.wy-adm__table {
+	width: 100%;
+	margin: 0;
+	border: 0;
+	border-collapse: collapse;
+	background: none;
+	color: var(--wy-adm-text, var(--wy-c-text, #1d1d1b));
+	font-size: var(--wy-fs-md, 12.5px);
+}
+
+.wy-adm__table thead th,
+.wy-adm__table th {
+	padding: 8px 12px;
+	border: 0;
+	border-bottom: 1px solid var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+	background: var(--wy-adm-soft-strong, var(--wy-c-bg-sunken, #f0f0ec));
+	color: var(--wy-adm-text-3, var(--wy-c-text-3, #6b6b66));
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	text-align: left;
+	white-space: nowrap;
+}
+
+.wy-adm__table td {
+	padding: 9px 12px;
+	border: 0;
+	border-top: 1px solid var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+	color: var(--wy-adm-text, var(--wy-c-text, #1d1d1b));
+	vertical-align: middle;
+}
+
+.wy-adm__table tbody tr:first-child td {
+	border-top: 0;
+}
+
+.wy-adm__table tbody tr:hover td {
+	background: var(--wy-adm-hover-bg, var(--wy-c-state-hover, rgba(0, 0, 0, .045)));
+}
+
+.wy-adm__table code {
+	padding: 1px 5px;
+	border-radius: var(--wy-r-xs, 6px);
+	background: var(--wy-adm-badge-bg, var(--wy-c-fill, #f1f1ed));
+	color: var(--wy-adm-text-2, var(--wy-c-text-2, #5f5f5a));
+	font-size: var(--wy-fs-sm, 11.5px);
+}
+
+/* 数字列右对齐并等宽，方便纵向比对（价格 / 数量 / 时间） */
+.wy-adm__table .wy-adm__num {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+/* 行内操作按钮组 */
+.wy-adm__table .wy-adm__rowacts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	justify-content: flex-end;
+}
+
+/* 窄屏：表格横向滚动由 .wy-adm__tablewrap 负责，这里只收紧内边距 */
+@media (max-width: 782px) {
+	.wy-adm__table th,
+	.wy-adm__table td {
+		padding: 8px 10px;
+	}
+}
+
+/* ====================================================================
+ * 6. 通知条 .wy-adm__alert
+ *
+ * 收编：License .wy-ls-note / .wy-ls-warn / .wy-ls-danger（三套独立规则，
+ *      深色下各自再来一遍）、AI .wya-backup-notice（is-ok / is-err）。
+ * 与已有 .wy-adm__callout 的分工：callout 是卡片内的**说明**（中性底），
+ * alert 是**结果**（语义底 + 左侧色条）。
+ * ==================================================================== */
+
+.wy-adm__alert {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--wy-s-2, 8px);
+	margin: 0 0 var(--wy-adm-gap, var(--wy-s-5, 20px));
+	padding: 10px 12px;
+	border: 1px solid var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+	border-left: 3px solid var(--wy-adm-link, var(--wy-c-link, #2271b1));
+	border-radius: var(--wy-adm-inner-radius, var(--wy-r-md, 10px));
+	background: var(--wy-adm-badge-bg, var(--wy-c-fill, #f1f1ed));
+	color: var(--wy-adm-text-2, var(--wy-c-text-2, #5f5f5a));
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1.55;
+}
+
+.wy-adm__alert > p {
+	margin: 0;
+}
+
+.wy-adm__alert--ok {
+	border-left-color: var(--wy-c-ok, #10704f);
+	background: var(--wy-c-ok-soft, rgba(29, 158, 117, .13));
+	color: var(--wy-c-ok, #10704f);
+}
+
+.wy-adm__alert--warn {
+	border-left-color: var(--wy-c-warn, #a8391a);
+	background: var(--wy-c-warn-soft, rgba(216, 90, 48, .13));
+	color: var(--wy-c-warn, #a8391a);
+}
+
+.wy-adm__alert--err {
+	border-left-color: var(--wy-c-err, #b3261e);
+	background: var(--wy-c-err-soft, rgba(179, 38, 30, .12));
+	color: var(--wy-c-err, #b3261e);
+}
+
+.wy-adm__alert--info {
+	border-left-color: var(--wy-c-info, #2271b1);
+	background: var(--wy-c-info-soft, rgba(34, 113, 177, .12));
+	color: var(--wy-c-info, #2271b1);
+}
+
+.wy-adm__alert a {
+	color: inherit;
+	text-decoration: underline;
+}
+
+/* ====================================================================
+ * 7. 空态 .wy-adm__empty
+ *
+ * 收编：VIP .wy-adm__empty、License .wy-ls-empty、AI .wya-gateway-empty、
+ *      wallpaper 的 .wanyesea-wp-queue 空队列。四处都是「虚线框 + 居中灰字」，
+ *      取值各不相同。
+ * ==================================================================== */
+
+.wy-adm__empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--wy-s-2, 8px);
+	padding: var(--wy-s-6, 24px) var(--wy-s-5, 20px);
+	border: 1px dashed var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+	border-radius: var(--wy-adm-inner-radius, var(--wy-r-md, 10px));
+	background: var(--wy-adm-soft, var(--wy-c-bg-sunken, #f0f0ec));
+	color: var(--wy-adm-text-3, var(--wy-c-text-3, #6b6b66));
+	font-size: var(--wy-fs-md, 12.5px);
+	text-align: center;
+}
+
+.wy-adm__empty b {
+	color: var(--wy-adm-text, var(--wy-c-text, #1d1d1b));
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-semibold, 600);
+}
+
+/* 空态里的图标位，与 .wy-adm__cardtile 同尺寸 */
+.wy-adm__empty .dashicons {
+	width: 28px;
+	height: 28px;
+	font-size: 28px;
+	line-height: 28px;
+	color: var(--wy-c-text-muted, #6f6f6a);
+	opacity: .6;
+}
+
+/* ====================================================================
+ * 8. 步骤条 .wy-adm__steps
+ *
+ * 收编：VIP ol.wy-adm__steps、wallpaper .wy-wp-steps（.wy-wp-step__num、
+ *      __body）。两者都是「序号圆点 + 标题 + 说明」，尺寸与配色各写一套。
+ * 用 ol 语义（列表），因为这里确实是有序步骤。
+ * ==================================================================== */
+
+.wy-adm__steps {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: wy-adm-step;
+}
+
+.wy-adm__steps > li {
+	position: relative;
+	counter-increment: wy-adm-step;
+	padding: 0 0 var(--wy-s-4, 16px) 34px;
+	border-left: 1px solid var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+	margin-left: 11px;
+}
+
+.wy-adm__steps > li:last-child {
+	padding-bottom: 0;
+	border-left-color: transparent;
+}
+
+/* 序号：18px 圆点，压在左侧连线上 */
+.wy-adm__steps > li::before {
+	content: counter(wy-adm-step);
+	position: absolute;
+	left: -12px;
+	top: -1px;
+	width: 22px;
+	height: 22px;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	border: 1px solid var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+	background: var(--wy-adm-card-bg, var(--wy-c-surface, #fff));
+	color: var(--wy-adm-text-3, var(--wy-c-text-3, #6b6b66));
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-semibold, 600);
+}
+
+.wy-adm__steps strong {
+	display: block;
+	color: var(--wy-adm-text, var(--wy-c-text, #1d1d1b));
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-semibold, 600);
+}
+
+.wy-adm__steps p {
+	margin: 3px 0 0;
+	color: var(--wy-adm-text-3, var(--wy-c-text-3, #6b6b66));
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1.55;
+}
+
+/* 当前步：圆点填强调色 */
+.wy-adm__steps > li.is-current::before {
+	background: var(--wy-adm-accent, var(--wy-c-brand, #3b82f6));
+	border-color: var(--wy-adm-accent, var(--wy-c-brand, #3b82f6));
+	color: var(--wy-adm-a-ink, #fff);
+}
+
+/* ====================================================================
+ * 9. 栅格
+ *
+ * 收编：wallpaper .wy-wp-fieldgrid、License .wy-ls-grid、
+ *      AI .wya-ai-env-grid / .wya-gateway-card__grid。四处写法一致
+ *      （auto-fit + minmax），只是列宽各挑了一个数。
+ * ==================================================================== */
+
+.wy-adm__grid2 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+	gap: var(--wy-s-3, 12px);
+}
+
+.wy-adm__grid3 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: var(--wy-s-3, 12px);
+}
+
+.wy-adm__grid4 {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+	gap: var(--wy-s-3, 12px);
+}
+
+/* ====================================================================
+ * 10. 对话框 .wy-adm__dialog
+ *
+ * 收编 License 的 .wy-ls-modal 家族（8 个类 + 2 条深色覆写）。
+ * 它用 :target 而不是 JS 控制显隐，这里保留该机制（零 JS 依赖），
+ * 只把取值令牌化、层级改用 --wy-z-* 表。
+ * ==================================================================== */
+
+.wy-adm__dialog {
+	position: fixed;
+	inset: 0;
+	z-index: var(--wy-z-drawer, 99999);
+	display: none;
+	align-items: center;
+	justify-content: center;
+	padding: var(--wy-s-4, 16px);
+}
+
+.wy-adm__dialog:target,
+.wy-adm__dialog.is-open {
+	display: flex;
+}
+
+.wy-adm__dialog__backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(0, 0, 0, .45);
+}
+
+.wy-adm__dialog__panel {
+	position: relative;
+	width: 100%;
+	max-width: 520px;
+	max-height: 86vh;
+	overflow-y: auto;
+	border: 1px solid var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+	border-radius: var(--wy-adm-radius, var(--wy-r-xl, 14px));
+	background: var(--wy-adm-card-bg, var(--wy-c-surface, #fff));
+	box-shadow: var(--wy-sh-3, 0 10px 28px rgba(0, 0, 0, .12));
+}
+
+.wy-adm__dialog__panel--wide {
+	max-width: 760px;
+}
+
+.wy-adm__dialog__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--wy-s-3, 12px);
+	padding: 14px 18px;
+	border-bottom: 1px solid var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+}
+
+.wy-adm__dialog__title {
+	margin: 0;
+	color: var(--wy-adm-text, var(--wy-c-text, #1d1d1b));
+	font-size: var(--wy-fs-lg, 14px);
+	font-weight: var(--wy-fw-semibold, 600);
+}
+
+.wy-adm__dialog__x {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 0;
+	border-radius: var(--wy-r-sm, 8px);
+	background: transparent;
+	color: var(--wy-adm-text-3, var(--wy-c-text-3, #6b6b66));
+	cursor: pointer;
+	text-decoration: none;
+	transition: background-color var(--wy-dur-1, 120ms) var(--wy-ease, ease);
+}
+
+.wy-adm__dialog__x:hover {
+	background: var(--wy-adm-badge-bg, var(--wy-c-fill, #f1f1ed));
+	color: var(--wy-adm-text, var(--wy-c-text, #1d1d1b));
+}
+
+.wy-adm__dialog__body {
+	padding: 16px 18px;
+	color: var(--wy-adm-text-2, var(--wy-c-text-2, #5f5f5a));
+	font-size: var(--wy-fs-md, 12.5px);
+}
+
+.wy-adm__dialog__foot {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--wy-s-2, 8px);
+	padding: 14px 18px;
+	border-top: 1px solid var(--wy-adm-card-line, var(--wy-c-border, #e7e7e2));
+}
+
+/* ====================================================================
+ * 11. 容器 busy 的接口对齐
+ *
+ * 骨架屏**不在这里重写**：states.css 已有 .wy-skeleton（+ --title /
+ * --text / --tile），公共层直接用它即可。曾在本文件里另起过一套
+ * .wy-adm__skeleton，等于又造了第二个实现 —— 本项目最该避免的事，
+ * 已删除。
+ *
+ * 这里只补一件事：容器 busy 的裸 .is-loading。
+ *
+ * 由来：states.css 的容器级 busy 选择器是
+ *   .wy-set__card.is-loading / .wy-adm__card.is-loading / .wy-panel.is-loading
+ *   / .is-loading[aria-busy="true"]
+ * 前三条锁死了类名，第四条要求 **同时**带 aria-busy。于是「任意块打
+ * .is-loading 即进入 busy」这条写在 UI-DESIGN.md 里的约定，
+ * 对容器并不成立 —— 打上类什么也不会发生。这里补一条兜底。
+ * ==================================================================== */
+
+.wy-adm .is-loading:not([aria-busy="true"]),
+.wy-set .is-loading:not([aria-busy="true"]) {
+	position: relative;
+	pointer-events: none;
+}
+
+.wy-adm .is-loading:not([aria-busy="true"])::after,
+.wy-set .is-loading:not([aria-busy="true"])::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: var(--wy-z-base, 1);
+	border-radius: inherit;
+	background: var(--wy-c-surface, #fff);
+	opacity: .45;
+}
+
+/* 按钮自己也带 .is-loading，上面的兜底罩子会把转圈盖住 —— 排除掉 */
+.wy-adm button.is-loading::after,
+.wy-set button.is-loading::after,
+.wy-adm input[type="submit"].is-loading::after,
+.wy-set input[type="submit"].is-loading::after {
+	background: none;
+	opacity: 1;
+}
+
+/* ====================================================================
+ * 12. 响应式：本文件只保留一处断点，且是三个约定值之一
+ *
+ * 这里原本还有一份 960px 覆写（字段行塌单列、__head 换行、__fctrl 左对齐、
+ * __repbody 塌单列），而 admin-card.css 在 782px 写的是同一批东西 ——
+ * 又是「同一件事两个出处」。1.7.0 已把 admin-card.css 那条从 782 归位到
+ * 960（与 tokens.css 的约定一致），本文件那份随即删除。
+ *
+ * 本文件唯一保留的断点是 §5 表格的 782px 收内边距 —— 那是 782 这个约定值
+ * 的正常用法，不重复别人的规则。
+ *
+ * 断点只有一个出处：
+ *   tokens.css 顶部注释 = 约定（三个断点各自的含义）
+ *   admin-card.css      = 公共骨架的实现
+ *   各页面组件文件       = 页面内的补充
+ * 媒体查询用不了 CSS 变量，所以约定只能写成注释 —— 见 tokens.css。
+ * ================================================================= */
+
+/* ====================================================================
+ * 13. 深色分支：本文件**一条都不需要写**
+ *
+ * 这不是省略，是设计目标。上面每个组件取的都是 var(--wy-c-*)，
+ * 而 tokens.css 的深色选择器里已经包含 body.wy-adm-page.wy-ui-dark，
+ * 语义色（含各自的 -soft 底）在那一份里成对重定义 ——
+ * 所以胶囊、通知条、空态、表格在深色下自动成立，不需要第二份规则。
+ *
+ * 与三家附属插件现状的对比正是本层要解决的问题：
+ *   License  .wy-ls-badge 四变体 + 四条深色覆写，共 8 条规则
+ *   License  .wy-ls-danger / .wy-ls-warn + 两条深色覆写
+ *   VIP      .wy-adm__pill.is-ok/.is-err + 两条深色覆写，且浅色那两条
+ *            写死 rgba(29,158,117,.13) / #10704f（与 tokens 值相同但各存一份）
+ *   AI       .wya-badge 六变体 + 两条深色覆写
+ *
+ * 收编之后这些全部可删，深色由令牌一处负责 —— 也就是「浅色合规则深色
+ * 自动合规」这句话第一次对附属插件也成立。
+ * ==================================================================== */

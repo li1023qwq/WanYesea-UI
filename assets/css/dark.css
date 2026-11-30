@@ -1,0 +1,1130 @@
+/*
+ * WanYesea-UI · 深色内容区
+ *
+ * 侧边栏 / 顶栏 / 二级导航的深色在 sidebar.css 里，本文件只负责**内容区**
+ * （#wpcontent 里的原生后台组件 + Codestar/CSF 设置壳）。仅在配色模式为
+ * 「强制深色」时条件加载，见 includes/assets.php。
+ *
+ * 三条原则：
+ *
+ * 1. 作用域 `body.wy-sidebar-active.wy-ui-dark`，绝不外溢到没启用外壳的页面。
+ * 2. **不用 !important** —— 靠「比核心多一个 body 作用域类」赢优先级。
+ *    核心这些规则基本都是 (0,1,0) / (0,1,1)，少数带 ID 的（#screen-meta、
+ *    #wpfooter）是 (1,0,0)，我们统一补到 (0,3,x) / (1,2,x) 即可稳定压过，
+ *    也不至于把核心的状态规则（:hover / :focus / .current）一起打掉。
+ * 3. 颜色全部走变量，分两套来源：
+ *    - 复用 sidebar.css 声明在外壳上的那套（--wy-card-bg / --wy-text / ...）
+ *    - 本文件新增的「内容区专用」变量（--wy-page-bg / --wy-field-bg / ...）
+ *
+ * 配色不是随手挑的：每个前景 / 背景组合都算过 WCAG 对比度，见文末附录。
+ */
+
+/* ------------------------------------------------------------------ 变量 */
+
+/*
+ * 1.6.0：这一块原先是第五套调色板。它管的是「深色内容区里的原生组件」
+ * （表格、表单、通知条），与侧边栏并不共用变量，于是同样的深底、同样的语义色
+ * 在两处各写一遍。
+ *
+ * 现在全部改为引用 tokens.css。括号里的对比度注释保留 ——
+ * 它们是当时逐条实测的结果，换令牌后取值未变，结论仍然成立。
+ */
+body.wy-sidebar-active.wy-ui-dark {
+	/* 页面底：与侧边栏同一个底，整屏连成一片，不留白色缝隙 */
+	--wy-page-bg: var(--wy-c-bg-app, #1b1b1d);
+
+	/* 结构描边：表格外框、卡片外框。
+	   比卡片自身描边亮一档，否则在深底上看不出边界
+	   （#4a4a52 对页面底 1.96:1，与核心 #c3c4c7 对 #f0f0f1 的 1.35:1 同级，
+	   属于装饰性描边，不参与 WCAG 的 3:1 要求）。 */
+	--wy-line: var(--wy-c-border-strong, #4a4a52);
+
+	/* 输入控件：底色比卡片再亮一档，描边必须过 3:1（交互控件边界） */
+	--wy-field-bg: var(--wy-c-surface-alt, #2d2d33);
+	--wy-field-line: var(--wy-c-field-line, #8c8f94);  /* 对 #2d2d33 = 4.22:1 */
+
+	/* 表头 / 次级按钮 */
+	--wy-head-bg: var(--wy-c-bg-sunken, #33333a);
+
+	/* 语义色：核心那套（#2271b1 链接、#b32d2e 删除红、#d63638 错误红）
+	   是按浅底调的，搬到深底上对比度只有 2.0~3.3，逐条换成亮版 */
+	--wy-link: var(--wy-c-link, #6ea8fe);              /* 对 #26262a = 6.24:1 */
+	--wy-link-hover: var(--wy-c-link-hover, #a8c7fa);  /* 对 #26262a = 8.77:1 */
+	--wy-ok: var(--wy-c-ok, #68de7c);                  /* 对 #26262a = 8.85:1 */
+	--wy-warn: var(--wy-c-warn, #f0c33c);              /* 对 #26262a = 9.03:1 */
+	--wy-err: var(--wy-c-err, #ff8f92);                /* 对 #26262a = 6.89:1 */
+}
+
+/* ------------------------------------------------------------------ 页面底色与正文 */
+
+/*
+ * 核心是 `body { background: #f0f0f1; color: #3c434a }` (0,0,1)。
+ * 补两个作用域类 → (0,2,0)，压过。
+ */
+body.wy-sidebar-active.wy-ui-dark {
+	background: var(--wy-page-bg);
+	color: var(--wy-text);
+}
+
+/*
+ * 内容区三层容器默认是透明的，底色由 body 透出来。
+ * 这里显式写 transparent 是为了压掉主题 / 其它插件可能刷上的白底。
+ */
+body.wy-sidebar-active.wy-ui-dark #wpcontent,
+body.wy-sidebar-active.wy-ui-dark #wpbody,
+body.wy-sidebar-active.wy-ui-dark #wpbody-content {
+	background-color: transparent;
+}
+
+/* 选中文字：默认的深蓝底在深色下几乎看不见。
+ * 字色走 --wy-c-state-ink（令牌在深色分支里已是 #1b1b1d），
+ * 不必再单独写死一个深色字面量。 */
+body.wy-sidebar-active.wy-ui-dark ::selection {
+	background: var(--wy-accent);
+	color: var(--wy-c-state-ink, #1b1b1d);
+}
+
+/* ------------------------------------------------------------------ 标题 */
+
+/*
+ * 核心 `h1 { color: #1d2327 }` / `h2, h3 { color: #1d2327 }` 都是 (0,0,1)。
+ * 深底上这几乎是纯黑，整页标题全瞎 —— 这是不做覆盖时最先炸的地方。
+ */
+body.wy-sidebar-active.wy-ui-dark h1,
+body.wy-sidebar-active.wy-ui-dark h2,
+body.wy-sidebar-active.wy-ui-dark h3,
+body.wy-sidebar-active.wy-ui-dark h4,
+body.wy-sidebar-active.wy-ui-dark h5,
+body.wy-sidebar-active.wy-ui-dark h6 {
+	color: var(--wy-text);
+}
+
+/* ------------------------------------------------------------------ 链接 */
+
+/*
+ * 核心 `a { color: #2271b1 }` (0,0,1)、`a:hover { color: #135e96 }` (0,1,1)。
+ * #2271b1 对深底只有 2.9:1，必须整片换掉。
+ *
+ * 这里刻意**不加** `#wpbody-content` 这类 ID —— 一旦用了 ID，优先级会跳到
+ * (1,x,x)，反过来把核心那些本该保留的语义色规则（`.row-actions span.delete a`
+ * 的删除红、`.notice-error a` 等）全部压死。
+ */
+body.wy-sidebar-active.wy-ui-dark a {
+	color: var(--wy-link);
+}
+
+body.wy-sidebar-active.wy-ui-dark a:hover,
+body.wy-sidebar-active.wy-ui-dark a:active,
+body.wy-sidebar-active.wy-ui-dark a:focus {
+	color: var(--wy-link-hover);
+}
+
+/*
+ * 面板卡片整张就是一个 <a>，它有自己的正文色。
+ * 上一条 a 规则 (0,2,1) 会把它染成链接蓝，这里用 (0,3,0) 抢回来 ——
+ * 多一个类，赢。
+ */
+body.wy-sidebar-active.wy-ui-dark .wy-panel__card {
+	color: var(--wy-text);
+}
+
+/* ------------------------------------------------------------------ 列表表格 */
+
+/*
+ * 核心 `table.widefat { background: #fff }` (0,1,1)。
+ * wp-list-table 上同时挂着 widefat 类，所以这一条要覆盖。
+ */
+body.wy-sidebar-active.wy-ui-dark table.widefat,
+body.wy-sidebar-active.wy-ui-dark .wp-list-table {
+	background-color: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+	box-shadow: none;
+}
+
+/*
+ * 单元格颜色必须**单独覆盖**，不能指望上一条的 color 继承下来 ——
+ * 核心给 th / td 各自钉了颜色，继承在这里是断的：
+ *
+ *   .widefat th, .widefat td            { color: #50575e }  (0,1,1)  ← 正文格
+ *   .widefat thead tr th, ... tfoot tr th { color: #2c3338 }  (0,2,2)  ← 表头
+ *   .widefat p, .widefat ol, .widefat ul  { color: #2c3338 }  (0,1,1)
+ *
+ * 只覆盖 table.widefat 的 color 时，表格看着「变了底、没变字」：
+ * 深底上压着 #50575e / #2c3338，实测对比度 1.85:1 / 1.18:1，整张表读不出来。
+ *
+ * 另外注意：核心这几条用的是 `.widefat` 而**不是** `.wp-list-table`。
+ * 文章列表页两种类名同时挂着，所以以前只写 .wp-list-table 没暴露问题；
+ * 插件里手写的 `<table class="widefat">`（如 WanYesea-VIP 的套餐表）只有 widefat，
+ * 于是完全没被覆盖到 —— 这正是「有的表格深了、有的还是亮的」的来源。
+ */
+body.wy-sidebar-active.wy-ui-dark .widefat th,
+body.wy-sidebar-active.wy-ui-dark .widefat td {
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .widefat thead tr th,
+body.wy-sidebar-active.wy-ui-dark .widefat thead tr td,
+body.wy-sidebar-active.wy-ui-dark .widefat tfoot tr th,
+body.wy-sidebar-active.wy-ui-dark .widefat tfoot tr td {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .widefat p,
+body.wy-sidebar-active.wy-ui-dark .widefat ol,
+body.wy-sidebar-active.wy-ui-dark .widefat ul {
+	color: var(--wy-text);
+}
+
+/* 表头：底色再亮一档，文字降到次级色 */
+body.wy-sidebar-active.wy-ui-dark .wp-list-table thead th,
+body.wy-sidebar-active.wy-ui-dark .wp-list-table tfoot th {
+	background-color: var(--wy-head-bg);
+	border-bottom-color: var(--wy-line);
+	color: var(--wy-text-2);
+}
+
+/* 单元格：行分隔用很淡的一层，和核心 #f0f0f1 对 #fff 的 1.10:1 同量级 */
+body.wy-sidebar-active.wy-ui-dark .wp-list-table th,
+body.wy-sidebar-active.wy-ui-dark .wp-list-table td {
+	border-bottom-color: var(--wy-card-line);
+	color: var(--wy-text);
+}
+
+/*
+ * 交替行：核心 `.striped > tbody > :nth-child(odd), .alternate`
+ * 是浅灰 #f6f7f7 (0,2,1)，这里换成一层极淡的白 (0,4,1)。
+ */
+body.wy-sidebar-active.wy-ui-dark .striped > tbody > :nth-child(odd),
+body.wy-sidebar-active.wy-ui-dark .alternate,
+body.wy-sidebar-active.wy-ui-dark .wp-list-table tbody tr.alternate {
+	background-color: rgba(255, 255, 255, .035);
+}
+
+/* 悬停：比交替行再亮一点 */
+body.wy-sidebar-active.wy-ui-dark .wp-list-table tbody tr:hover,
+body.wy-sidebar-active.wy-ui-dark .striped > tbody > tr:hover {
+	background-color: var(--wy-hover-bg);
+}
+
+/* 排序箭头 */
+body.wy-sidebar-active.wy-ui-dark .wp-list-table .sorting-indicator:before,
+body.wy-sidebar-active.wy-ui-dark .wp-list-table .sorted .sorting-indicator:before {
+	color: var(--wy-text-2);
+}
+
+/* 行内操作（编辑 | 回收站 | 查看）：核心 (0,1,0) */
+body.wy-sidebar-active.wy-ui-dark .row-actions {
+	color: var(--wy-text-2);
+}
+
+/*
+ * 删除类操作：核心 `.row-actions span.delete a { color: #b32d2e }` (0,3,1)
+ * 在深底上只有 2.4:1。这里补到 (0,4,1) 换成亮红。
+ */
+body.wy-sidebar-active.wy-ui-dark .row-actions span.delete a,
+body.wy-sidebar-active.wy-ui-dark .row-actions span.trash a,
+body.wy-sidebar-active.wy-ui-dark .row-actions span.spam a,
+body.wy-sidebar-active.wy-ui-dark .submitbox .submitdelete,
+body.wy-sidebar-active.wy-ui-dark #delete-link a.delete,
+body.wy-sidebar-active.wy-ui-dark .plugins a.delete {
+	color: var(--wy-err);
+}
+
+/* 空列表提示 */
+body.wy-sidebar-active.wy-ui-dark .no-items,
+body.wy-sidebar-active.wy-ui-dark .no-items td,
+body.wy-sidebar-active.wy-ui-dark .wp-list-table .no-items td {
+	color: var(--wy-text-2);
+}
+
+/* ------------------------------------------------------------------ 分页与筛选 */
+
+body.wy-sidebar-active.wy-ui-dark .tablenav .displaying-num,
+body.wy-sidebar-active.wy-ui-dark .tablenav-pages .displaying-num {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .tablenav-pages .current {
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .tablenav-pages a,
+body.wy-sidebar-active.wy-ui-dark .tablenav-pages a:hover {
+	color: var(--wy-link);
+}
+
+body.wy-sidebar-active.wy-ui-dark .tablenav-pages a:focus {
+	color: var(--wy-link-hover);
+}
+
+/* 筛选条 / 搜索框 */
+body.wy-sidebar-active.wy-ui-dark .wp-filter,
+body.wy-sidebar-active.wy-ui-dark .search-box {
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .wp-filter {
+	background-color: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	box-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .wp-filter .filter-links li > a,
+body.wy-sidebar-active.wy-ui-dark .filter-links .current {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .filter-links .current {
+	color: var(--wy-text);
+}
+
+/*
+ * 子导航（「全部 | 已发布 | 回收站」）：
+ * 核心 `.subsubsub { color: #646970 }` (0,1,0)，
+ * `.subsubsub a.current { color: #000 }` (0,2,0)。
+ */
+body.wy-sidebar-active.wy-ui-dark .subsubsub {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .subsubsub a,
+body.wy-sidebar-active.wy-ui-dark .subsubsub a .count {
+	color: var(--wy-link);
+}
+
+body.wy-sidebar-active.wy-ui-dark .subsubsub a.current,
+body.wy-sidebar-active.wy-ui-dark .subsubsub a.current .count {
+	color: var(--wy-text);
+}
+
+/* ------------------------------------------------------------------ 标签页 */
+
+body.wy-sidebar-active.wy-ui-dark .nav-tab {
+	background-color: var(--wy-head-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .nav-tab:hover,
+body.wy-sidebar-active.wy-ui-dark .nav-tab:focus {
+	background-color: var(--wy-card-bg-hover);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .nav-tab-active,
+body.wy-sidebar-active.wy-ui-dark .nav-tab-active:hover,
+body.wy-sidebar-active.wy-ui-dark .nav-tab-active:focus {
+	background-color: var(--wy-card-bg);
+	border-bottom-color: var(--wy-card-bg);
+	color: var(--wy-text);
+}
+
+/* ------------------------------------------------------------------ 卡片（postbox / stuffbox） */
+
+/*
+ * 核心 `table.widefat, .wp-editor-container, .stuffbox, p.popular-tags,
+ * .widgets-holder-wrap, .popular-tags, .feature-filter, .comment-ays { background: #fff }` (0,1,0)
+ * 以及 `.postbox { background: #fff }` (0,1,0)。
+ */
+body.wy-sidebar-active.wy-ui-dark .postbox,
+body.wy-sidebar-active.wy-ui-dark .stuffbox,
+body.wy-sidebar-active.wy-ui-dark .wp-editor-container,
+body.wy-sidebar-active.wy-ui-dark .widgets-holder-wrap,
+body.wy-sidebar-active.wy-ui-dark .popular-tags,
+body.wy-sidebar-active.wy-ui-dark .feature-filter,
+body.wy-sidebar-active.wy-ui-dark .comment-ays {
+	background-color: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+	box-shadow: none;
+}
+
+/*
+ * `.card`（核心在 wp-admin/css/forms.css:1111 定义，优先级 (0,1,0)）：
+ *
+ *   .card { background: #ffffff; border: 1px solid rgb(0,0,0,.1) }
+ *
+ * 这是后台最常用的「信息卡片」，插件里 `<div class="card">` 一抓一大把。
+ * 漏掉它的后果比漏一个表格更难看：卡片底还是白的，而 body 的文字色
+ * 已经被本文件改成浅色 —— **白底浅字，实测对比度 1.14:1，整张卡片的
+ * 标题和正文全部消失**（不是「不好看」，是「看不见」）。
+ *
+ * 卡片内部的 h2/h3/p/li 不用单独处理：本文件前面的标题与正文规则
+ * 已经把它们染成 --wy-text / --wy-text-2，只要把卡片的底换掉即可。
+ * `.card .description` 走前面的 .description 规则（--wy-text-2）。
+ */
+body.wy-sidebar-active.wy-ui-dark .card {
+	background-color: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+	box-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .postbox-header {
+	border-bottom-color: var(--wy-card-line);
+}
+
+body.wy-sidebar-active.wy-ui-dark .postbox .hndle,
+body.wy-sidebar-active.wy-ui-dark .postbox h2,
+body.wy-sidebar-active.wy-ui-dark .postbox h3 {
+	color: var(--wy-text);
+}
+
+/* 折叠箭头 / 排序手柄：核心 (0,1,0)，默认是 #646970 */
+body.wy-sidebar-active.wy-ui-dark .handlediv,
+body.wy-sidebar-active.wy-ui-dark .postbox .handlediv.button-link,
+body.wy-sidebar-active.wy-ui-dark .item-edit,
+body.wy-sidebar-active.wy-ui-dark .toggle-indicator,
+body.wy-sidebar-active.wy-ui-dark .postbox .handle-order-higher,
+body.wy-sidebar-active.wy-ui-dark .postbox .handle-order-lower {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .handlediv:hover,
+body.wy-sidebar-active.wy-ui-dark .handlediv:focus,
+body.wy-sidebar-active.wy-ui-dark .postbox .handlediv.button-link:hover,
+body.wy-sidebar-active.wy-ui-dark .postbox .handlediv.button-link:focus,
+body.wy-sidebar-active.wy-ui-dark .item-edit:hover,
+body.wy-sidebar-active.wy-ui-dark .item-edit:focus {
+	color: var(--wy-text);
+}
+
+/* 分隔线：核心 `hr { background-color: #dcdcde }` */
+body.wy-sidebar-active.wy-ui-dark hr,
+body.wy-sidebar-active.wy-ui-dark .wrap hr {
+	background-color: var(--wy-card-line);
+	border-color: var(--wy-card-line);
+}
+
+/* 代码块 */
+body.wy-sidebar-active.wy-ui-dark code,
+body.wy-sidebar-active.wy-ui-dark pre {
+	background-color: var(--wy-head-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+}
+
+/* ------------------------------------------------------------------ 表单 */
+
+/*
+ * 核心 `input[type=text], input[type=search], ... , select, textarea
+ * { background-color: #fff; color: #2c3338; border-color: #8c8f94 }` (0,1,1)。
+ * 这是深色化里最容易漏的一类 —— 漏了就是「深底上一排白框」。
+ */
+body.wy-sidebar-active.wy-ui-dark input[type="text"],
+body.wy-sidebar-active.wy-ui-dark input[type="search"],
+body.wy-sidebar-active.wy-ui-dark input[type="url"],
+body.wy-sidebar-active.wy-ui-dark input[type="tel"],
+body.wy-sidebar-active.wy-ui-dark input[type="email"],
+body.wy-sidebar-active.wy-ui-dark input[type="number"],
+body.wy-sidebar-active.wy-ui-dark input[type="password"],
+body.wy-sidebar-active.wy-ui-dark input[type="date"],
+body.wy-sidebar-active.wy-ui-dark input[type="time"],
+body.wy-sidebar-active.wy-ui-dark select,
+body.wy-sidebar-active.wy-ui-dark textarea {
+	background-color: var(--wy-field-bg);
+	border-color: var(--wy-field-line);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark input[type="text"]:focus,
+body.wy-sidebar-active.wy-ui-dark input[type="search"]:focus,
+body.wy-sidebar-active.wy-ui-dark input[type="url"]:focus,
+body.wy-sidebar-active.wy-ui-dark input[type="tel"]:focus,
+body.wy-sidebar-active.wy-ui-dark input[type="email"]:focus,
+body.wy-sidebar-active.wy-ui-dark input[type="number"]:focus,
+body.wy-sidebar-active.wy-ui-dark input[type="password"]:focus,
+body.wy-sidebar-active.wy-ui-dark select:focus,
+body.wy-sidebar-active.wy-ui-dark textarea:focus {
+	border-color: var(--wy-link);
+	box-shadow: 0 0 0 1px var(--wy-link);
+	color: var(--wy-text);
+}
+
+/*
+ * 勾选框 / 单选框：核心是白底 + #1e1e1e 描边 (0,1,1)。
+ *
+ * 未选中态压成深底 —— 并且必须用 :not(:checked) 把两者隔开：
+ * 直接写 (0,3,1) 会把核心的 :checked 规则 (0,2,1) 一起打掉，
+ * 结果是勾选框永远显示不出选中 —— 这类「覆盖过头」比漏覆盖更难查。
+ */
+body.wy-sidebar-active.wy-ui-dark input[type="checkbox"]:not(:checked),
+body.wy-sidebar-active.wy-ui-dark input[type="radio"]:not(:checked) {
+	background-color: var(--wy-field-bg);
+	border-color: var(--wy-field-line);
+}
+
+/*
+ * 选中态保留用户「后台配色方案」的主色 —— 那是用户自己的选择，勾是白色 SVG，
+ * 配中深主色本来就清楚（各方案主色对白勾都在 3.4:1 以上）。
+ *
+ * 这里补的只是一个**兜底值**：核心那条 `background: var(--wp-admin-theme-color)`
+ * 没有 fallback，而该变量定义在 body.admin-color-* 上
+ * （wp-includes/css/dist/base-styles/admin-schemes.css）——
+ * 一旦配色方案样式没加载，勾选框会变成透明底、「看起来没选中」。
+ * 正常情况行为与核心完全一致。
+ */
+body.wy-sidebar-active.wy-ui-dark input[type="checkbox"]:checked,
+body.wy-sidebar-active.wy-ui-dark input[type="radio"]:checked {
+	background-color: var(--wp-admin-theme-color, var(--wy-accent));
+	border-color: var(--wp-admin-theme-color, var(--wy-accent));
+}
+
+/* 占位符：核心是 #8c8f94，在 #2d2d33 上偏暗 */
+body.wy-sidebar-active.wy-ui-dark input::placeholder,
+body.wy-sidebar-active.wy-ui-dark textarea::placeholder {
+	color: var(--wy-text-2);
+	opacity: 1;
+}
+
+/* 只读 / 禁用：压暗但保持可读 */
+body.wy-sidebar-active.wy-ui-dark input:disabled,
+body.wy-sidebar-active.wy-ui-dark input[readonly],
+body.wy-sidebar-active.wy-ui-dark select:disabled,
+body.wy-sidebar-active.wy-ui-dark textarea:disabled {
+	background-color: #232327;
+	border-color: var(--wy-card-line);
+	color: var(--wy-text-2);
+}
+
+/* 下拉箭头图标是 SVG data-uri，浅色箭头在深底上反而更清楚，保持不动 */
+
+/* 表单标签 / 说明文字 */
+body.wy-sidebar-active.wy-ui-dark .form-table th,
+body.wy-sidebar-active.wy-ui-dark .form-wrap label,
+body.wy-sidebar-active.wy-ui-dark label {
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .description,
+body.wy-sidebar-active.wy-ui-dark p.description,
+body.wy-sidebar-active.wy-ui-dark .form-wrap p,
+body.wy-sidebar-active.wy-ui-dark .form-table td p {
+	color: var(--wy-text-2);
+}
+
+/* ------------------------------------------------------------------ 按钮 */
+
+/*
+ * 核心 `.wp-core-ui .button, .wp-core-ui .button-secondary` 是 (0,2,0)：
+ * 浅灰底 #f6f7f7 + 蓝字 #2271b1。
+ */
+body.wy-sidebar-active.wy-ui-dark .wp-core-ui .button,
+body.wy-sidebar-active.wy-ui-dark .wp-core-ui .button-secondary,
+body.wy-sidebar-active.wy-ui-dark .button {
+	background-color: var(--wy-head-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+	text-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .wp-core-ui .button:hover,
+body.wy-sidebar-active.wy-ui-dark .wp-core-ui .button-secondary:hover,
+body.wy-sidebar-active.wy-ui-dark .button:hover {
+	background-color: var(--wy-card-bg-hover);
+	border-color: var(--wy-text-3);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .button:focus,
+body.wy-sidebar-active.wy-ui-dark .button:focus-visible {
+	border-color: var(--wy-link);
+	box-shadow: 0 0 0 1px var(--wy-link);
+	color: var(--wy-text);
+}
+
+/*
+ * 主按钮：核心是蓝底白字 #2271b1 / #fff (0,2,0)。
+ * 深色下反过来 —— 亮蓝底 + 深字，对比度 7.12:1。
+ */
+body.wy-sidebar-active.wy-ui-dark .wp-core-ui .button-primary,
+body.wy-sidebar-active.wy-ui-dark .button-primary {
+	background-color: var(--wy-accent);
+	border-color: var(--wy-accent);
+	color: #1b1b1d;
+	text-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .wp-core-ui .button-primary:hover,
+body.wy-sidebar-active.wy-ui-dark .button-primary:hover {
+	background-color: var(--wy-link-hover);
+	border-color: var(--wy-link-hover);
+	color: #1b1b1d;
+}
+
+/* 文字按钮 / 链接式按钮 */
+body.wy-sidebar-active.wy-ui-dark .button-link {
+	color: var(--wy-link);
+}
+
+/* 按钮里的 dashicons 图标 */
+body.wy-sidebar-active.wy-ui-dark .button .dashicons,
+body.wy-sidebar-active.wy-ui-dark .button:before {
+	color: inherit;
+}
+
+/* ------------------------------------------------------------------ 通知条 */
+
+/*
+ * 核心 `.notice, div.updated, div.error { background: #fff }` (0,1,0)，
+ * 语义色变体（.notice-success 等）另有背景色，优先级同为 (0,1,0)。
+ *
+ * 这里统一压成卡片底，语义只靠**左侧色条**表达 ——
+ * 浅色底（#eff9f1 / #fef8ee / #fcf0f0）直接搬过来会变成深底上的亮斑。
+ */
+body.wy-sidebar-active.wy-ui-dark .notice,
+body.wy-sidebar-active.wy-ui-dark div.updated,
+body.wy-sidebar-active.wy-ui-dark div.error,
+body.wy-sidebar-active.wy-ui-dark .update-nag {
+	background-color: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+	box-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .notice-success,
+body.wy-sidebar-active.wy-ui-dark div.updated,
+body.wy-sidebar-active.wy-ui-dark .notice-success.notice-alt {
+	background-color: var(--wy-card-bg);
+	border-left-color: var(--wy-ok);
+}
+
+body.wy-sidebar-active.wy-ui-dark .notice-warning,
+body.wy-sidebar-active.wy-ui-dark .notice-warning.notice-alt {
+	background-color: var(--wy-card-bg);
+	border-left-color: var(--wy-warn);
+}
+
+body.wy-sidebar-active.wy-ui-dark .notice-error,
+body.wy-sidebar-active.wy-ui-dark div.error,
+body.wy-sidebar-active.wy-ui-dark .notice-error.notice-alt {
+	background-color: var(--wy-card-bg);
+	border-left-color: var(--wy-err);
+}
+
+body.wy-sidebar-active.wy-ui-dark .notice-info,
+body.wy-sidebar-active.wy-ui-dark .notice-info.notice-alt {
+	background-color: var(--wy-card-bg);
+	border-left-color: var(--wy-link);
+}
+
+/* 正文与标题：核心 `.notice p, .notice-title, ... { color: #1e1e1e }` (0,1,1) */
+body.wy-sidebar-active.wy-ui-dark .notice p,
+body.wy-sidebar-active.wy-ui-dark .notice-title,
+body.wy-sidebar-active.wy-ui-dark div.updated p,
+body.wy-sidebar-active.wy-ui-dark div.error p,
+body.wy-sidebar-active.wy-ui-dark .update-nag p {
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .notice-title {
+	color: var(--wy-text);
+}
+
+/* 关闭按钮：核心是 #1e1e1e */
+body.wy-sidebar-active.wy-ui-dark .notice-dismiss:before,
+body.wy-sidebar-active.wy-ui-dark .notice-dismiss:hover:before,
+body.wy-sidebar-active.wy-ui-dark .notice-dismiss:active:before,
+body.wy-sidebar-active.wy-ui-dark .notice-dismiss:focus:before {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .notice-dismiss:hover:before,
+body.wy-sidebar-active.wy-ui-dark .notice-dismiss:focus:before {
+	color: var(--wy-text);
+}
+
+/* 通知里的链接：核心用 var(--wp-admin-theme-color-darker-10)，深色下不可控 */
+body.wy-sidebar-active.wy-ui-dark div.notice a,
+body.wy-sidebar-active.wy-ui-dark div.error a,
+body.wy-sidebar-active.wy-ui-dark div.updated a {
+	color: var(--wy-link);
+}
+
+/*
+ * 子比主题「欢迎使用 Zibll」提示条把品牌粉写成了**内联样式**：
+ *
+ *   <b style="font-size:1.2em;color:#ff2f86">欢迎使用Zibll子比主题</b>
+ *
+ * 内联样式没有任何选择器能赢，只能上 `!important` —— 这是本文件唯一一处，
+ * 也是唯一必须的一处。不用属性选择器精确圈定的话，会把通知里其它
+ * <b>/<strong>（比如「作者：晚夜深秋」）一起染粉。
+ *
+ * #ff2f86 是按白底调的：在白底上本来就只有 3.60:1，搬到深底 #26262a 剩 4.31:1，
+ * 卡在 AA 正文门槛 4.5:1 的下方。换成同色系、亮一档的 #ff7ab0 → 6.22:1，
+ * 「粉」的品牌观感保留，字能看清了。
+ *
+ * 注：这里匹配的是颜色字面量，主题若换品牌色，这条会自然失效（退回原色），
+ * 不会误伤 —— 失效的代价只是又变回 4.31:1，而不是把别的元素染错。
+ */
+body.wy-sidebar-active.wy-ui-dark [style*="color:#ff2f86"],
+body.wy-sidebar-active.wy-ui-dark [style*="color: #ff2f86"],
+body.wy-sidebar-active.wy-ui-dark [style*="color:#FF2F86"],
+body.wy-sidebar-active.wy-ui-dark [style*="color: #FF2F86"] {
+	color: #ff7ab0 !important;
+}
+
+/* 更新提示里的图标 */
+body.wy-sidebar-active.wy-ui-dark .update-message p:before,
+body.wy-sidebar-active.wy-ui-dark .updating-message p:before {
+	color: var(--wy-err);
+}
+
+body.wy-sidebar-active.wy-ui-dark .updated-message p:before,
+body.wy-sidebar-active.wy-ui-dark .installed p:before {
+	color: var(--wy-ok);
+}
+
+/* ------------------------------------------------------------------ 屏幕选项 / 帮助面板 */
+
+/*
+ * 这两处核心都带 ID，优先级 (1,0,0) / (1,1,0) —— 是本次唯一需要补 ID 的地方。
+ * 补到 (1,2,0)，压过，且仍低于核心那些 (2,x,x) 的顶栏规则，不会误伤。
+ */
+body.wy-sidebar-active.wy-ui-dark #screen-meta {
+	background-color: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark #screen-meta-links .show-settings {
+	background-color: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark #screen-meta-links .show-settings:hover,
+body.wy-sidebar-active.wy-ui-dark #screen-meta-links .show-settings:active,
+body.wy-sidebar-active.wy-ui-dark #screen-meta-links .show-settings:focus {
+	background-color: var(--wy-card-bg-hover);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark #screen-meta label,
+body.wy-sidebar-active.wy-ui-dark #screen-options-wrap h2,
+body.wy-sidebar-active.wy-ui-dark #contextual-help-wrap h2,
+body.wy-sidebar-active.wy-ui-dark #contextual-help-wrap h3 {
+	color: var(--wy-text);
+}
+
+/* ------------------------------------------------------------------ 页脚 */
+
+/*
+ * 核心 `#wpfooter { color: #50575e }` (1,0,0)。
+ * 用次级文字色（对页面底 7.28:1），不用三级色 —— 三级色在深底上只有 3.8:1，
+ * 只够大字号，正文尺寸不达标。
+ */
+body.wy-sidebar-active.wy-ui-dark #wpfooter,
+body.wy-sidebar-active.wy-ui-dark #wpfooter p,
+body.wy-sidebar-active.wy-ui-dark #wpfooter a {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark #wpfooter a:hover,
+body.wy-sidebar-active.wy-ui-dark #wpfooter a:focus {
+	color: var(--wy-text);
+}
+
+/* ------------------------------------------------------------------ Codestar Framework（CSF）
+ *
+ * 子比主题设置 / metabox / 小工具走 CSF，且写死 csf-theme-light。
+ * 原生组件深色盖不到这些白底壳，这里在插件侧覆盖，不改主题。
+ * 作用域仍是 body.wy-sidebar-active.wy-ui-dark，多一个类赢过
+ * .csf-theme-light 的 (0,2,x)。
+ */
+
+/* 外壳：容器 / 内容 / 导航底 */
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-container {
+	border-color: var(--wy-line);
+	box-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-wrapper,
+body.wy-sidebar-active.wy-ui-dark .csf-content {
+	background-color: var(--wy-card-bg);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-nav-background {
+	background-color: var(--wy-card-bg);
+	border-right-color: var(--wy-card-line);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-nav ul li a {
+	color: var(--wy-text-2);
+	background-color: var(--wy-card-bg);
+	border-bottom-color: var(--wy-card-line);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-nav ul li a:hover,
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-nav ul li .csf-active {
+	color: var(--wy-link);
+	background-color: var(--wy-page-bg);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-nav ul ul li a {
+	background-color: var(--wy-head-bg);
+	border-bottom-color: var(--wy-card-line);
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-nav ul li .csf-active:after {
+	background-color: var(--wy-page-bg);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-metabox.csf-theme-light .csf-nav ul {
+	border-top-color: var(--wy-card-line);
+	border-bottom-color: var(--wy-card-line);
+}
+
+/* 顶栏渐变可留；搜索 / 展开按钮压成深底可读 */
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-expand-all,
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-search input {
+	color: var(--wy-text);
+	background-color: rgba(0, 0, 0, .28);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-search input::-webkit-input-placeholder {
+	color: rgba(255, 255, 255, .65);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-expand-all:hover {
+	color: #fff;
+	opacity: .9;
+}
+
+/* 页脚 */
+body.wy-sidebar-active.wy-ui-dark .csf-theme-light .csf-footer {
+	color: var(--wy-text-2);
+	border-top-color: var(--wy-card-line);
+	background: var(--wy-card-bg);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-copyright,
+body.wy-sidebar-active.wy-ui-dark .csf-footer a {
+	color: var(--wy-text-2);
+}
+
+/* 分区标题 / 字段分隔 */
+body.wy-sidebar-active.wy-ui-dark .csf-section-title {
+	background: var(--wy-head-bg);
+	border-top-color: var(--wy-card-line);
+	border-bottom-color: var(--wy-card-line);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-section-title h3 {
+	color: #ff7ab0;
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field,
+body.wy-sidebar-active.wy-ui-dark .csf-field .csf-title,
+body.wy-sidebar-active.wy-ui-dark .csf-field .csf-fieldset {
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field + .csf-field {
+	border-top-color: var(--wy-card-line);
+}
+
+/* 主题里这条带 !important，必须同级才能压掉浅灰分隔线 */
+body.wy-sidebar-active.wy-ui-dark .csf-depend-hidden.csf-depend-on + .csf-field:not(.compact) {
+	border-top-color: var(--wy-card-line) !important;
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field .csf-title h4,
+body.wy-sidebar-active.wy-ui-dark .control-section .csf-field .csf-title h4 {
+	color: var(--wy-link);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-subtitle-text,
+body.wy-sidebar-active.wy-ui-dark .csf-desc-text,
+body.wy-sidebar-active.wy-ui-dark .csf-help-text {
+	color: var(--wy-text-2);
+}
+
+/* 手风琴 / 分组 / 选项卡 / fieldset */
+body.wy-sidebar-active.wy-ui-dark .csf-field-group .csf-cloneable-title,
+body.wy-sidebar-active.wy-ui-dark .csf-field-accordion .csf-accordion-title,
+body.wy-sidebar-active.wy-ui-dark .csf-field-accordion .csf-accordion-content,
+body.wy-sidebar-active.wy-ui-dark .csf-field-fieldset .csf-fieldset-content,
+body.wy-sidebar-active.wy-ui-dark .csf-field-group .csf-cloneable-content,
+body.wy-sidebar-active.wy-ui-dark .csf-field-tabbed .csf-tabbed-content {
+	border-color: var(--wy-line);
+	background-color: rgba(255, 255, 255, .04);
+	color: var(--wy-text);
+	box-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-tabbed .csf-tabbed-nav a {
+	border-color: var(--wy-line);
+	background-color: var(--wy-head-bg);
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-tabbed .csf-tabbed-nav a.csf-tabbed-active,
+body.wy-sidebar-active.wy-ui-dark .csf-field-tabbed .csf-tabbed-nav a:hover {
+	background-color: var(--wy-card-bg);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-accordion.accordion-mini .csf-accordion-title:hover {
+	border-color: var(--wy-field-line);
+}
+
+/* button_set */
+body.wy-sidebar-active.wy-ui-dark .csf-field-button_set .csf--button {
+	background-color: var(--wy-field-bg);
+	border-color: var(--wy-field-line);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-button_set .csf--active,
+body.wy-sidebar-active.wy-ui-dark .csf-field-button_set .csf--active:hover {
+	color: #1b1b1d;
+	border-color: var(--wy-link);
+	background-color: var(--wy-link);
+}
+
+/*
+ * spinner（数字步进器：◀ 20 M ▶）—— 系统工具里「分片上传最小尺寸」等。
+ * jQuery UI 会把加减按钮加成 .ui-button，默认 #f5f5f5 浅灰底。
+ */
+body.wy-sidebar-active.wy-ui-dark .csf-field-spinner .ui-button,
+body.wy-sidebar-active.wy-ui-dark .csf-field-spinner .csf--unit {
+	background-color: var(--wy-head-bg);
+	border-color: var(--wy-field-line);
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-spinner .ui-spinner-button:hover {
+	background-color: var(--wy-card-bg-hover);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-spinner .ui-spinner-button:active {
+	background-color: var(--wy-field-bg);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-spinner input {
+	background-color: var(--wy-field-bg);
+	border-color: var(--wy-field-line);
+	color: var(--wy-text);
+}
+
+/* switcher 右侧说明文字 */
+body.wy-sidebar-active.wy-ui-dark .csf-field-switcher .csf--label {
+	color: var(--wy-text-2);
+}
+
+/*
+ * dimensions / spacing / border 字段前缀标签（上/右/下/左、px 等单位）。
+ * 与 spinner 共用 .csf--label / .csf--unit，但选择器更宽，放后面避免被覆盖。
+ */
+body.wy-sidebar-active.wy-ui-dark .csf-field-border .csf--label,
+body.wy-sidebar-active.wy-ui-dark .csf-field-dimensions .csf--label,
+body.wy-sidebar-active.wy-ui-dark .csf-field-spacing .csf--label,
+body.wy-sidebar-active.wy-ui-dark .csf-field-border .csf--icon,
+body.wy-sidebar-active.wy-ui-dark .csf-field-dimensions .csf--icon,
+body.wy-sidebar-active.wy-ui-dark .csf-field-spacing .csf--icon,
+body.wy-sidebar-active.wy-ui-dark .csf-field-border .csf--unit,
+body.wy-sidebar-active.wy-ui-dark .csf-field-dimensions .csf--unit,
+body.wy-sidebar-active.wy-ui-dark .csf-field-spacing .csf--unit,
+body.wy-sidebar-active.wy-ui-dark .csf-field-slider .csf--unit,
+body.wy-sidebar-active.wy-ui-dark .csf-field-number .csf--unit,
+body.wy-sidebar-active.wy-ui-dark .csf-field-link .csf--unit,
+body.wy-sidebar-active.wy-ui-dark .csf-field-typography .csf--unit {
+	background-color: var(--wy-head-bg);
+	border-color: var(--wy-field-line);
+	color: var(--wy-text-2);
+}
+
+/*
+ * sortable / sorter / repeater —— 截图里最常见的白块来源。
+ * 核心给 .csf-sortable-content / .csf-repeater-content 钉了 #fff (0,2,1)，
+ * 只改外层 .csf-sortable-item 压不住。
+ */
+body.wy-sidebar-active.wy-ui-dark .csf-field-sortable .csf-sortable-item,
+body.wy-sidebar-active.wy-ui-dark .csf-field-repeater .csf-repeater-item {
+	border-color: var(--wy-line);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-sortable .csf-sortable-content,
+body.wy-sidebar-active.wy-ui-dark .csf-field-repeater .csf-repeater-content {
+	background-color: var(--wy-field-bg);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-sortable .csf-sortable-helper,
+body.wy-sidebar-active.wy-ui-dark .csf-field-repeater .csf-repeater-helper {
+	background-color: var(--wy-head-bg);
+	border-left-color: var(--wy-line);
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-sortable .csf-sortable-helper i:hover,
+body.wy-sidebar-active.wy-ui-dark .csf-field-repeater .csf-repeater-helper i:hover {
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-sortable .widget-placeholder,
+body.wy-sidebar-active.wy-ui-dark .csf-field-sorter .ui-sortable-placeholder {
+	border-color: var(--wy-warn);
+	background-color: rgba(240, 195, 60, .12);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-sorter .csf-sorter-title,
+body.wy-sidebar-active.wy-ui-dark .csf-field-sorter .csf-disabled,
+body.wy-sidebar-active.wy-ui-dark .csf-field-sorter .csf-enabled {
+	background-color: var(--wy-head-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-sorter ul li {
+	background-color: var(--wy-field-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-sorter ul li:hover {
+	border-color: var(--wy-field-line);
+}
+
+/* 分区小标题 / 说明条 / 通知 */
+body.wy-sidebar-active.wy-ui-dark .csf-field-heading,
+body.wy-sidebar-active.wy-ui-dark .csf-field-subheading {
+	background-color: var(--wy-head-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-field-notice {
+	background-color: transparent;
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-notice {
+	background-color: var(--wy-field-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+	box-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-submessage {
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-submessage-info {
+	color: var(--wy-link);
+	border-color: rgba(110, 168, 254, .35);
+	background-color: rgba(110, 168, 254, .12);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-submessage-info a {
+	color: var(--wy-link-hover);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-submessage-success {
+	color: var(--wy-ok);
+	border-color: rgba(104, 222, 124, .35);
+	background-color: rgba(104, 222, 124, .12);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-submessage-warning {
+	color: var(--wy-warn);
+	border-color: rgba(240, 195, 60, .35);
+	background-color: rgba(240, 195, 60, .1);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-submessage-danger {
+	color: var(--wy-err);
+	border-color: rgba(255, 143, 146, .35);
+	background-color: rgba(255, 143, 146, .12);
+}
+
+body.wy-sidebar-active.wy-ui-dark .csf-submessage-normal {
+	color: var(--wy-text-2);
+	border-color: var(--wy-line);
+	background-color: var(--wy-head-bg);
+}
+
+/* Chosen 下拉（替换原生 select） */
+body.wy-sidebar-active.wy-ui-dark .chosen-container-single .chosen-single,
+body.wy-sidebar-active.wy-ui-dark .chosen-container-multi .chosen-choices {
+	background: var(--wy-field-bg) !important;
+	border-color: var(--wy-field-line) !important;
+	color: var(--wy-text);
+	box-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .chosen-container .chosen-results,
+body.wy-sidebar-active.wy-ui-dark .chosen-container .chosen-drop {
+	background: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active.wy-ui-dark .chosen-container .chosen-results li.highlighted {
+	background: var(--wy-link);
+	color: #1b1b1d;
+}
+
+body.wy-sidebar-active.wy-ui-dark .chosen-container-multi .chosen-choices li.search-choice {
+	background: var(--wy-head-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+}
+
+/* 主题授权卡等零散白底 */
+body.wy-sidebar-active.wy-ui-dark #authorization_form,
+body.wy-sidebar-active.wy-ui-dark #authorization_form .ok-icon {
+	background: var(--wy-card-bg);
+	border-color: var(--wy-line);
+	color: var(--wy-text);
+	box-shadow: none;
+}
+
+body.wy-sidebar-active.wy-ui-dark .card-box {
+	background: rgba(255, 255, 255, .04);
+	color: var(--wy-text);
+}
+
+/* 窄屏侧滑导航 */
+@media screen and (max-width: 782px) {
+	body.wy-sidebar-active.wy-ui-dark .csf-nav.csf-nav-options {
+		background: var(--wy-card-bg);
+		box-shadow: -5px 0 15px rgba(0, 0, 0, .35);
+	}
+}
+
+/*
+ * ==================================================================
+ * 附录：配色对比度（WCAG 2.1，正文要求 >= 4.5:1，大字 >= 3:1，
+ * UI 组件边界 >= 3:1）
+ * ==================================================================
+ *
+ * 前景                 背景          对比度   等级
+ * -------------------------------------------------
+ * --wy-text  #f0f0ee   #1b1b1d       15.07   AAA
+ * --wy-text  #f0f0ee   #26262a       13.21   AAA
+ * --wy-text  #f0f0ee   #2d2d33       11.99   AAA
+ * --wy-text  #f0f0ee   #33333a       10.98   AAA
+ * --wy-text-2 #a9a9a2  #1b1b1d        7.28   AAA
+ * --wy-text-2 #a9a9a2  #26262a        6.38   AA
+ * --wy-text-2 #a9a9a2  #2d2d33        5.79   AA
+ * --wy-text-2 #a9a9a2  #33333a        5.30   AA   （表头）
+ * --wy-link  #6ea8fe   #26262a        6.24   AA
+ * --wy-link-hover #a8c7fa #26262a     8.77   AAA
+ * --wy-err   #ff8f92   #26262a        6.89   AA   （删除链接）
+ * --wy-ok    #68de7c   #26262a        8.85   AAA
+ * --wy-warn  #f0c33c   #26262a        9.03   AAA
+ * 主按钮字   #1b1b1d   #6ea8fe        7.12   AAA
+ * 输入框描边 #8c8f94   #2d2d33        4.22   （>= 3:1 达标）
+ *
+ * 未采用（对比度不足，列在这里避免以后被"顺手改回去"）：
+ * --wy-text-3 #77776f 在 #26262a 上只有 3.34:1 —— 正文尺寸不达标，
+ * 内容区一律不用它，辅助文字统一走 --wy-text-2。
+ * 核心链接蓝 #2271b1 在 #26262a 上 2.92:1、删除红 #b32d2e 在 #26262a 上 2.39:1，
+ * 都是按浅底调的，必须换成上面那套亮版。
+ */

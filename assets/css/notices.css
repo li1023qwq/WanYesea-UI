@@ -1,0 +1,469 @@
+/*
+ * 顶栏「消息」按钮 + 通知面板
+ *
+ * 两段样式，作用域完全不同：
+ * 1. 按钮 —— 在 `#wpadminbar` 里，必须带 `body.wy-sidebar-active #wpadminbar`
+ *    前缀才压得过核心那批带 id 的选择器（与 sidebar.css 的折叠按钮同一套写法）；
+ * 2. 面板 —— 由 includes/notices.php 输出在 `<body>` 末尾，不在顶栏内部，
+ *    所以用普通类名即可，不会跟 `#wpadminbar ...` 打架。
+ *
+ * 颜色一律走 `--wy-c-*` 令牌，深色分支在 tokens.css 里已经整体换过一套，
+ * 这里不写第二份深色规则。
+ */
+
+/* ------------------------------------------------------------------ 顶栏按钮 */
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg > .ab-item {
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box !important;
+	position: relative;
+	width: 40px;
+	height: 40px !important;
+	margin: 8px 6px 8px 6px !important;
+	padding: 0 !important;
+	border: 1px solid var(--wy-c-border);
+	border-radius: var(--wy-r-md, 10px);
+	background: var(--wy-c-surface);
+	color: var(--wy-c-text-2);
+	line-height: 1 !important;
+	transition: background var(--wy-dur-2, 160ms) ease, border-color var(--wy-dur-2, 160ms) ease,
+		color var(--wy-dur-2, 160ms) ease, box-shadow var(--wy-dur-2, 160ms) ease;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg > .ab-item:hover,
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg.hover > .ab-item {
+	color: var(--wy-c-text);
+	background: var(--wy-c-state-hover);
+	border-color: var(--wy-accent);
+	box-shadow: 0 0 0 var(--wy-ring-width, 2px) var(--wy-c-info-soft);
+}
+
+/* 面板开着时按钮保持「按下」外观，让人知道内容是从哪冒出来的 */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg.is-open > .ab-item {
+	color: var(--wy-accent);
+	border-color: var(--wy-accent);
+	background: var(--wy-c-surface);
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	position: relative;
+	box-sizing: border-box;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	line-height: 1;
+	cursor: pointer;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__btn:focus {
+	outline: none;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__btn:focus-visible {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: 2px;
+	border-radius: var(--wy-r-xs, 6px);
+}
+
+/* 内联 SVG 不继承字体，颜色靠 currentColor 传递 */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__svg {
+	display: block;
+	width: 17px;
+	height: 17px;
+}
+
+/* 有未读时铃铛轻轻摇一下 —— 只播一次，不循环，避免后台常驻动效 */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__btn.is-unread .wy-msg__svg {
+	transform-origin: 50% 15%;
+	animation: wy-msg-ring 1.6s ease-in-out .4s 1;
+}
+
+@keyframes wy-msg-ring {
+	0%, 60%, 100% { transform: rotate(0); }
+	10%, 30%, 50% { transform: rotate(-9deg); }
+	20%, 40% { transform: rotate(9deg); }
+}
+
+/* 角标：未读是数字，已读是一个小圆点（两者都表示「这里有消息」） */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge {
+	position: absolute;
+	top: -5px;
+	right: -5px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	min-width: 17px;
+	height: 17px;
+	padding: 0 4px;
+	border: 2px solid var(--wy-c-surface);
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-c-err);
+	color: var(--wy-c-state-ink);
+	font-size: 10.5px;
+	font-weight: 700;
+	line-height: 1;
+	font-variant-numeric: tabular-nums;
+	pointer-events: none;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge.is-quiet {
+	min-width: 9px;
+	width: 9px;
+	height: 9px;
+	padding: 0;
+	top: 2px;
+	right: 2px;
+	background: var(--wy-c-text-3);
+}
+
+/*
+ * `hidden` 属性必须显式尊重一次。
+ *
+ * 上面那条 `display: inline-flex` 的优先级高于浏览器默认的 `[hidden] { display:none }`，
+ * 不写这一条的话角标永远显示 —— 而且是个空心的红点，看起来像渲染错误。
+ */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[hidden] {
+	display: none;
+}
+
+/* ------------------------------------------------------------------ 面板 */
+
+.wy-msg {
+	position: fixed;
+	top: calc(var(--wy-bar-h, 56px) + 8px);
+	right: 14px;
+	z-index: 99990; /* 顶栏是 99999：面板贴在它下沿，不与它抢层级 */
+	box-sizing: border-box;
+	width: 380px;
+	max-width: calc(100vw - 20px);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+	font-size: var(--wy-fs-base, 13px);
+	line-height: 1.5;
+	color: var(--wy-c-text);
+	text-align: left;
+}
+
+.wy-msg__panel {
+	display: flex;
+	flex-direction: column;
+	max-height: min(70vh, 560px);
+	border: 1px solid var(--wy-c-border);
+	border-radius: var(--wy-r-xl, 14px);
+	background: var(--wy-c-surface);
+	box-shadow: var(--wy-sh-pop, 0 12px 32px rgba(0, 0, 0, .16), 0 1px 2px rgba(0, 0, 0, .06));
+	overflow: hidden;
+	opacity: 0;
+	transform: translateY(-6px) scale(.99);
+	transform-origin: top right;
+	/* 与二级菜单下拉同一档节奏：开合都用 dur-2，避免同一种交互两种手感 */
+	transition: opacity var(--wy-dur-2, 160ms) ease, transform var(--wy-dur-2, 160ms) ease;
+}
+
+.wy-msg.is-open .wy-msg__panel {
+	opacity: 1;
+	transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wy-msg__panel,
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__btn.is-unread .wy-msg__svg {
+		animation: none;
+		transition: none;
+	}
+}
+
+/* ---- 页头 ---- */
+
+.wy-msg__head {
+	display: flex;
+	align-items: center;
+	gap: var(--wy-s-3, 12px);
+	flex: none;
+	padding: 12px 14px;
+	border-bottom: 1px solid var(--wy-c-border);
+}
+
+.wy-msg__tile {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 32px;
+	height: 32px;
+	border: 1px solid var(--wy-c-border);
+	border-radius: var(--wy-r-md, 10px);
+	background: var(--wy-c-bg-sunken);
+	color: var(--wy-c-text-2);
+}
+
+.wy-msg__meta {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.wy-msg__title {
+	font-size: var(--wy-fs-lg, 14px);
+	font-weight: var(--wy-fw-semibold, 600);
+	color: var(--wy-c-text);
+}
+
+.wy-msg__sub {
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-c-text-3);
+}
+
+.wy-msg__close {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--wy-r-sm, 8px);
+	background: transparent;
+	color: var(--wy-c-text-3);
+	cursor: pointer;
+	transition: background var(--wy-dur-1, 120ms) ease, color var(--wy-dur-1, 120ms) ease;
+}
+
+.wy-msg__close:hover {
+	background: var(--wy-c-state-hover);
+	color: var(--wy-c-text);
+}
+
+.wy-msg__close:focus-visible {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: 1px;
+}
+
+/* 关闭叉：两条 45° 的线，跟插件里其它「叉」一个画法 */
+.wy-msg__close span {
+	position: relative;
+	display: block;
+	width: 13px;
+	height: 13px;
+}
+
+.wy-msg__close span::before,
+.wy-msg__close span::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 100%;
+	height: 1.5px;
+	margin-top: -.75px;
+	border-radius: 1px;
+	background: currentColor;
+}
+
+.wy-msg__close span::before { transform: rotate(45deg); }
+.wy-msg__close span::after  { transform: rotate(-45deg); }
+
+/* ---- 列表 ---- */
+
+.wy-msg__body {
+	flex: 1 1 auto;
+	min-height: 0;
+	padding: 12px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.wy-msg__empty {
+	margin: 0;
+	padding: 18px 6px;
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-c-text-3);
+	text-align: center;
+}
+
+/* ---- 页脚 ---- */
+
+.wy-msg__foot {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex: none;
+	padding: 9px 14px;
+	border-top: 1px solid var(--wy-c-border);
+	background: var(--wy-c-surface-alt);
+}
+
+.wy-msg__hint {
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-c-text-3);
+}
+
+.wy-msg__link {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--wy-accent);
+	font-family: inherit;
+	font-size: var(--wy-fs-md, 12.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	line-height: 1.6;
+	cursor: pointer;
+}
+
+.wy-msg__link:hover {
+	text-decoration: underline;
+}
+
+.wy-msg__link:focus-visible {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: 2px;
+	border-radius: var(--wy-r-xs, 6px);
+}
+
+/* ------------------------------------------------------------------ 原生通知条在面板里的重排 */
+
+/*
+ * 这些 `.notice` 是 WordPress 核心与各插件原样输出的，自带白底、左侧 4px 色条、
+ * 外边距 5px 15px，放在 380px 的面板里会又挤又歪。这里只做「压平 + 统一留白」，
+ * 不改内容结构 —— 链接、按钮、表单都还是它们自己的。
+ *
+ * 用 !important 的原因：核心 `.notice` 的规则里带 `div.notice` 之类的高特异性写法，
+ * 而且子比主题的后台 CSS 也会插一脚。面板是固定尺寸的容器，样式必须可预期。
+ */
+.wy-msg__body .notice,
+.wy-msg__body .updated,
+.wy-msg__body .error,
+.wy-msg__body .update-nag {
+	position: relative;
+	box-sizing: border-box;
+	margin: 0 0 8px !important;
+	padding: 10px 34px 10px 12px !important;
+	border: 1px solid var(--wy-c-border) !important;
+	border-left: 3px solid var(--wy-c-info) !important;
+	border-radius: var(--wy-r-md, 10px) !important;
+	background: var(--wy-c-surface) !important;
+	box-shadow: none !important;
+	color: var(--wy-c-text) !important;
+	font-size: var(--wy-fs-md, 12.5px) !important;
+	line-height: 1.55 !important;
+}
+
+/* 最后一条不要再留底边距，否则滚动区底部会多出一截空白 */
+.wy-msg__body > .notice:last-child,
+.wy-msg__body > .updated:last-child,
+.wy-msg__body > .error:last-child,
+.wy-msg__body > .update-nag:last-child {
+	margin-bottom: 0 !important;
+}
+
+.wy-msg__body .notice p,
+.wy-msg__body .updated p,
+.wy-msg__body .error p,
+.wy-msg__body .update-nag p {
+	margin: 0 0 6px !important;
+	padding: 0 !important;
+	font-size: inherit !important;
+	line-height: inherit !important;
+}
+
+.wy-msg__body .notice p:last-child,
+.wy-msg__body .updated p:last-child,
+.wy-msg__body .error p:last-child,
+.wy-msg__body .update-nag p:last-child {
+	margin-bottom: 0 !important;
+}
+
+.wy-msg__body .notice h2,
+.wy-msg__body .notice h3,
+.wy-msg__body .updated h2,
+.wy-msg__body .updated h3 {
+	margin: 0 0 6px !important;
+	padding: 0 !important;
+	font-size: var(--wy-fs-base, 13px) !important;
+	font-weight: var(--wy-fw-semibold, 600) !important;
+	line-height: 1.4 !important;
+}
+
+.wy-msg__body .notice a,
+.wy-msg__body .updated a,
+.wy-msg__body .error a {
+	color: var(--wy-c-link) !important;
+}
+
+/* 语义色只落在左侧那道色条上：整块染底在 380px 的窄面板里会显得很吵 */
+.wy-msg__body .notice-success,
+.wy-msg__body .updated {
+	border-left-color: var(--wy-c-ok) !important;
+}
+
+.wy-msg__body .notice-warning,
+.wy-msg__body .update-nag {
+	border-left-color: var(--wy-c-warn) !important;
+}
+
+.wy-msg__body .notice-error,
+.wy-msg__body .error {
+	border-left-color: var(--wy-c-err) !important;
+}
+
+.wy-msg__body .notice-info {
+	border-left-color: var(--wy-c-info) !important;
+}
+
+/* 核心的关闭按钮（common.js 动态追加）定位在右上角，尺寸按面板收一档 */
+.wy-msg__body .notice-dismiss {
+	position: absolute;
+	top: 2px;
+	right: 2px;
+	padding: 8px;
+	color: var(--wy-c-text-3);
+}
+
+.wy-msg__body .notice-dismiss:hover,
+.wy-msg__body .notice-dismiss:active {
+	color: var(--wy-c-text);
+}
+
+/* 通知里偶尔有按钮 / 输入框，别让它们撑破面板 */
+.wy-msg__body .notice .button,
+.wy-msg__body .notice button:not(.notice-dismiss),
+.wy-msg__body .updated .button {
+	max-width: 100%;
+	white-space: normal;
+	height: auto;
+	line-height: 1.5;
+}
+
+.wy-msg__body .notice input[type="text"],
+.wy-msg__body .notice input[type="email"],
+.wy-msg__body .notice select {
+	max-width: 100%;
+}
+
+/* ------------------------------------------------------------------ 窄屏 */
+
+@media screen and (max-width: 782px) {
+	/* 顶栏这一行只有 46px：面板贴着左右边、从顶栏下沿展开 */
+	.wy-msg {
+		left: 8px;
+		right: 8px;
+		width: auto;
+		max-width: none;
+	}
+
+	.wy-msg__panel {
+		max-height: 72vh;
+	}
+}

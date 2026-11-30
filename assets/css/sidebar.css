@@ -1,0 +1,2508 @@
+/*
+ * WanYesea-UI · 卡片式后台侧边栏
+ * 参考「我的世界 · 零雾构想」的资源包列表：密集堆叠的卡片、前置方形图标、
+ * 标题 + 描述 + 右侧角标、细描边、选中态高亮。
+ *
+ * 设计原则：
+ * 1. 原生 #adminmenumain 只隐藏不删除 —— 所有插件的菜单逻辑照常工作。
+ * 2. 全部颜色走 CSS 变量，浅色 / 深色两套，卡片强调色由 PHP 按 slug 稳定生成。
+ * 3. 作用域限定在 body.wy-sidebar-active 下，绝不影响其它后台页面。
+ */
+
+/* ------------------------------------------------------------------ 隐藏原生 */
+
+body.wy-sidebar-active #adminmenumain {
+	display: none !important;
+}
+
+/*
+ * 顶部工具栏：从侧边栏右侧开始，而不是整屏宽。
+ * 这样侧边栏可以占满整个左侧高度（top: 0），品牌区落在左上角，
+ * 视觉上就是「左侧一条通高的卡片栏 + 右侧内容区带一条顶栏」。
+ * min-width 必须清掉 —— 原生是 600px，从 300px 起算会溢出。
+ */
+body.wy-sidebar-active #wpadminbar {
+	left: var(--wy-sb-w);
+	right: 0;
+	width: auto;
+	min-width: 0;
+}
+
+html.wy-sb-folded body.wy-sidebar-active #wpadminbar {
+	left: var(--wy-sb-wf);
+}
+
+/* ------------------------------------------------------------------ 顶栏配色跟随侧边栏 */
+
+/*
+ * 原生顶栏是深色 #1d2327 + 浅色文字，和浅色的卡片侧边栏并排会非常割裂。
+ * 这里把顶栏整体换成侧边栏那套变量：
+ * 浅色主题下顶栏也是浅底深字，深色主题下自动跟着变深 —— 两边始终同一套配色。
+ *
+ * 边框用 inset box-shadow 而不是 border，避免把 32px 撑成 33px
+ * （`html.wp-toolbar { padding-top: 32px }` 是按 32px 算的）。
+ */
+body.wy-sidebar-active #wpadminbar {
+	background: var(--wy-sb-bg);
+	color: var(--wy-text-2);
+	box-shadow: inset 0 -1px 0 var(--wy-sb-line);
+}
+
+/* 常规项与图标 */
+body.wy-sidebar-active #wpadminbar .ab-item,
+body.wy-sidebar-active #wpadminbar .ab-item:before,
+body.wy-sidebar-active #wpadminbar .ab-icon,
+body.wy-sidebar-active #wpadminbar .ab-icon:before,
+body.wy-sidebar-active #wpadminbar .ab-label {
+	color: var(--wy-text-2);
+}
+
+/* 悬停 / 聚焦：底色用侧边栏那层薄雾，文字提亮到正文色 */
+body.wy-sidebar-active #wpadminbar:not(.mobile) .ab-top-menu > li > .ab-item:focus,
+body.wy-sidebar-active #wpadminbar .ab-top-menu > li.hover > .ab-item,
+body.wy-sidebar-active #wpadminbar:not(.mobile) .ab-top-menu > li:hover > .ab-item {
+	background: var(--wy-hover-bg);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active #wpadminbar:not(.mobile) > #wp-toolbar li:hover span.ab-label,
+body.wy-sidebar-active #wpadminbar > #wp-toolbar li.hover span.ab-label,
+body.wy-sidebar-active #wpadminbar:not(.mobile) > #wp-toolbar a:focus span.ab-label,
+body.wy-sidebar-active #wpadminbar li:hover .ab-icon:before,
+body.wy-sidebar-active #wpadminbar li.hover .ab-icon:before,
+body.wy-sidebar-active #wpadminbar li:hover .ab-item:before {
+	color: var(--wy-text);
+}
+
+/*
+ * 下拉面板：卡片底 + 细描边 + 柔和投影
+ *
+ * 投影原本是 .12/.05，而本文件另一处浮层（.wy-sub__pop）是 .14/.06 ——
+ * 同样是「从顶栏/侧栏弹出来的面板」，深度却不一样，挨着看时能觉出来。
+ * 统一到 --wy-sh-pop（透明度 +17% / +20%，在 28px 模糊下察觉不到）。
+ */
+body.wy-sidebar-active #wpadminbar .menupop .ab-sub-wrapper,
+body.wy-sidebar-active #wpadminbar .shortlink-input {
+	background: var(--wy-card-bg);
+	box-shadow: var(--wy-sh-pop, 0 10px 28px rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .06));
+	border: 1px solid var(--wy-sb-line);
+	border-radius: var(--wy-r-lg, 12px);
+	overflow: hidden;
+}
+
+body.wy-sidebar-active #wpadminbar .ab-submenu .ab-item,
+body.wy-sidebar-active #wpadminbar .quicklinks .menupop ul li a,
+body.wy-sidebar-active #wpadminbar .quicklinks .menupop ul li a strong {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks .menupop ul li a:hover,
+body.wy-sidebar-active #wpadminbar .quicklinks .menupop ul li a:focus,
+body.wy-sidebar-active #wpadminbar .quicklinks .menupop ul li a:hover strong,
+body.wy-sidebar-active #wpadminbar .quicklinks .menupop ul li a:focus strong {
+	background: var(--wy-hover-bg);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks .menupop ul.ab-sub-secondary,
+body.wy-sidebar-active #wpadminbar .quicklinks .menupop ul.ab-sub-secondary .ab-submenu {
+	background: var(--wy-card-bg);
+}
+
+/* ------------------------------------------------------------------ 顶栏折叠按钮（最左） */
+
+/*
+ * 顶栏最左的芯片按钮，图标居中。
+ * 位置固定在顶栏左端，侧边栏收起 / 展开时不会跟着跳。
+ */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold {
+	flex: 0 0 auto;
+}
+
+/* 也压过核心对折叠按钮 <a> 的 height:32px */
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-fold > .ab-item {
+	display: flex !important;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box !important;
+	width: 40px;
+	height: 40px !important;
+	margin: 8px 10px 8px 12px !important;
+	padding: 0 !important;
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-r-md, 10px);
+	background: var(--wy-card-bg);
+	color: var(--wy-text-2);
+	line-height: 1 !important;
+	cursor: pointer;
+	transition: background var(--wy-dur-2, 160ms) ease, border-color var(--wy-dur-2, 160ms) ease, color var(--wy-dur-2, 160ms) ease, box-shadow var(--wy-dur-2, 160ms) ease;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold > .ab-item:hover,
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold.hover > .ab-item,
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold > .ab-item:focus {
+	color: var(--wy-text);
+	background: var(--wy-hover-bg);
+	border-color: var(--wy-accent);
+	/*
+	 * 聚焦/悬停光环。原先这里是硬编码的 rgba(34,113,177,.14)（WP 默认蓝），
+	 * 不跟随任何变量 —— 换了个后台配色方案，光环颜色仍然是那支蓝。
+	 * 改用信息色令牌，深浅两套自动切换。
+	 */
+	box-shadow: 0 0 0 var(--wy-ring-width, 2px) var(--wy-c-info-soft, rgba(34, 113, 177, .14));
+}
+
+/*
+ * 图标是纯 CSS 画的双尖角 ‹‹ / ››，不走 dashicons 字体。
+ * 好处：颜色天然跟随 currentColor，深浅主题不用各写一套；
+ * 也不用跟核心的 `#wpadminbar .ab-icon:before { content: "\f333" }` 抢优先级。
+ */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold .wy-foldicon {
+	position: relative;
+	display: block;
+	float: none;
+	width: 16px;
+	height: 16px;
+	padding: 0;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold .wy-foldicon::before,
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold .wy-foldicon::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	width: 6px;
+	height: 6px;
+	margin-top: -3px;
+	box-sizing: border-box;
+	border: 1.5px solid currentColor;
+	/* 留出左、下两条边 → 旋转 45° 就是尖角 ‹ */
+	border-top-color: transparent;
+	border-right-color: transparent;
+	transform: rotate(45deg);
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold .wy-foldicon::before {
+	left: 2px;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold .wy-foldicon::after {
+	left: 7px;
+}
+
+/* 折叠态整体翻向右侧 ›› */
+html.wy-sb-folded body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold .wy-foldicon::before,
+html.wy-sb-folded body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold .wy-foldicon::after {
+	border-left-color: transparent;
+	border-right-color: currentColor;
+	transform: rotate(-45deg);
+}
+
+html.wy-sb-folded body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold .wy-foldicon::before {
+	left: 3px;
+}
+
+html.wy-sb-folded body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold .wy-foldicon::after {
+	left: 8px;
+}
+
+/* ------------------------------------------------------------------ 个人菜单（最右） */
+
+/*
+ * 用户菜单的文字色必须单独覆盖 —— 核心对这几处用的是**硬编码浅色**，
+ * 而且选择器里带两个 ID，优先级 (2,1,0) 高过本文件通用的
+ * `body.wy-sidebar-active #wpadminbar .ab-item` (1,2,1)。
+ *
+ * 注意后台配色方案（wp-admin/css/colors/*.css）对同样这几个元素也有硬编码，
+ * 所以下面统一按 (2,2,1) / (2,3,1) 写，一次压过核心与配色方案两边。
+ */
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-my-account > .ab-item {
+	display: flex !important;
+	align-items: center;
+	box-sizing: border-box !important;
+	height: 40px !important;
+	margin: 8px 12px 8px 6px !important;
+	padding: 0 12px 0 6px !important;
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-card-bg);
+	color: var(--wy-text);
+	line-height: 1 !important;
+	transition: background var(--wy-dur-2, 160ms) ease, border-color var(--wy-dur-2, 160ms) ease, box-shadow var(--wy-dur-2, 160ms) ease;
+}
+
+body.wy-sidebar-active #wpadminbar:not(.mobile) #wp-admin-bar-my-account > .ab-item:focus,
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-my-account.hover > .ab-item,
+body.wy-sidebar-active #wpadminbar:not(.mobile) #wp-admin-bar-my-account:hover > .ab-item {
+	background: var(--wy-hover-bg);
+	border-color: var(--wy-accent);
+	/*
+	 * 聚焦/悬停光环。原先这里是硬编码的 rgba(34,113,177,.14)（WP 默认蓝），
+	 * 不跟随任何变量 —— 换了个后台配色方案，光环颜色仍然是那支蓝。
+	 * 改用信息色令牌，深浅两套自动切换。
+	 */
+	box-shadow: 0 0 0 var(--wy-ring-width, 2px) var(--wy-c-info-soft, rgba(34, 113, 177, .14));
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-my-account .wy-account {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	max-width: 220px;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-my-account > .ab-item .display-name {
+	order: 2;
+	max-width: 140px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-medium, 500);
+	line-height: 1.2;
+	color: var(--wy-text);
+}
+
+/* 头像：圆角环，去掉原生深色描边，排到昵称前面 */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-my-account.with-avatar > a img {
+	order: 1;
+	float: none;
+	display: block;
+	width: 26px;
+	height: 26px;
+	margin: 0;
+	padding: 0;
+	border: 1.5px solid var(--wy-card-line);
+	border-radius: 50%;
+	background: var(--wy-card-bg);
+	object-fit: cover;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-my-account .wy-account__chev {
+	order: 3;
+	width: 5px;
+	height: 5px;
+	flex: none;
+	margin-top: -2px;
+	border-right: 1.5px solid var(--wy-text-3);
+	border-bottom: 1.5px solid var(--wy-text-3);
+	transform: rotate(45deg);
+	transition: transform var(--wy-dur-2, 160ms) ease, border-color var(--wy-dur-2, 160ms) ease;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-my-account.hover .wy-account__chev,
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-my-account:hover .wy-account__chev {
+	border-color: var(--wy-text);
+	transform: translateY(1px) rotate(-135deg);
+}
+
+/* 下拉里的用户名片区 */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-user-info {
+	background: var(--wy-hover-bg);
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-user-info .display-name {
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-user-info .display-name.edit-profile {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-user-info .username {
+	color: var(--wy-text-2);
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-user-info .avatar {
+	border: 1.5px solid var(--wy-card-line);
+	border-radius: 50%;
+}
+
+/* 下拉项稍加呼吸感 */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-my-account .ab-submenu > li > a {
+	padding-top: 8px;
+	padding-bottom: 8px;
+}
+
+/* ------------------------------------------------------------------ 变量 */
+
+/*
+ * 侧边栏宽度：兜底值只写在 :root 上。
+ *
+ * 真实宽度由 PHP 在 <head> 末尾按设置输出（includes/sidebar.php 的
+ * wanyesea_ui_print_head_style()，选择器同样是 :root）。两条规则优先级相同，
+ * 后出现的行内样式胜出 —— 设置才能正常生效。
+ *
+ * 绝不能把它写进 body.wy-sidebar-active：body 上只要声明了这个变量，
+ * 就会**截断**从 html 继承下来的值，宽度被永久钉死在 300px，
+ * 设置页里怎么调都看不出变化（这正是之前「宽度无效」的原因）。
+ *
+ * --wy-accent 是同一个坑：它也必须只在 :root 上出现。原先它在下面那个
+ * body 块里写过一份，于是 PHP 在深色模式下输出的「强制深色强调色」
+ * 会被截断成兜底的深蓝。1.6.0 起两份都迁到 tokens.css 的 :root 上，
+ * 本文件不再参与它们的声明。
+ */
+:root {
+	--wy-sb-w: 300px;
+}
+
+/*
+ * 下面这一层是**别名**，把本文件内部沿用了几个版本的变量名接到
+ * tokens.css 的统一令牌上。
+ *
+ * 为什么不干脆把全部调用点改成 --wy-c-surface / --wy-c-text-2：本文件有
+ * 两千多行、数百处引用，一次性替换的回归面远超收益。留一层别名，
+ * 调用点一个字不动，但取值只有一个来源 —— 改色只需改 tokens.css。
+ *
+ * 每个 var() 都带一个字面量兜底：万一某个页面漏加载 tokens.css，
+ * 界面仍然是原来那一套，不会变成白纸。
+ *
+ * ⚠️ 这里绝对不能出现 --wy-accent 与 --wy-sb-w 两个键（原因见上）。
+ */
+body.wy-sidebar-active {
+	--wy-sb-wf: 64px;   /* 折叠态宽度，顶栏 / 内容区都跟着它走 */
+
+	--wy-sb-bg: var(--wy-c-bg-app, #f6f6f4);
+	--wy-sb-line: var(--wy-c-border, #e5e5e0);
+	--wy-card-bg: var(--wy-c-surface, #ffffff);
+	--wy-card-bg-hover: var(--wy-c-surface-alt, #fbfbf9);
+	--wy-card-line: var(--wy-c-border, #e7e7e2);
+	--wy-badge-bg: var(--wy-c-fill, #f1f1ed);
+	--wy-badge-text: var(--wy-c-fill-text, #6b6b66);
+	--wy-group-text: var(--wy-c-text-muted, #6f6f6a);
+	--wy-soft: var(--wy-c-surface, #ffffff);
+	--wy-soft-strong: var(--wy-c-bg-sunken, #f0f0ec);
+	--wy-hover-bg: var(--wy-c-state-hover, rgba(0, 0, 0, .045));
+
+	/*
+	 * 三级文字。
+	 *
+	 * 取值已按 WCAG AA 逐项核过：三级（卡片描述、快捷键提示、
+	 * 面包屑这类辅助信息）原本放在 #9b9b94，对白卡片只有 2.80:1；
+	 * 但它并不总是压在纯白上 —— 表头 #f0f0ec、code 底 #ededed、选中卡片底
+	 * #e6effe 都比白暗一档。要在最暗的 #ededed 上仍过 4.5:1，
+	 * 三级色必须压到 #6b6b66 这个量级（白底 5.35:1、#ededed 上 4.57:1）。
+	 * 层级由色差 + 字号共同维持，不再靠把字调灰。
+	 */
+	--wy-text: var(--wy-c-text, #1d1d1b);
+	--wy-text-2: var(--wy-c-text-2, #5f5f5a);
+	--wy-text-3: var(--wy-c-text-3, #6b6b66);
+}
+
+/*
+ * 深色分支同理 —— 值由 tokens.css 按「任意一个深色标记类」统一给出，
+ * 这里只是同名键的映射层，不重复声明色值。
+ */
+body.wy-sidebar-active.wy-ui-dark {
+	--wy-sb-bg: var(--wy-c-bg-app, #1b1b1d);
+	--wy-sb-line: var(--wy-c-border, #2e2e33);
+	--wy-card-bg: var(--wy-c-surface, #26262a);
+	--wy-card-bg-hover: var(--wy-c-surface-alt, #2d2d33);
+	--wy-card-line: var(--wy-c-border, #34343a);
+	--wy-badge-bg: var(--wy-c-fill, #33333a);
+	--wy-badge-text: var(--wy-c-fill-text, #a9a9a2);
+	--wy-group-text: var(--wy-c-text-muted, #86867e);
+	--wy-soft: var(--wy-c-surface, #26262a);
+	--wy-soft-strong: var(--wy-c-bg-sunken, #33333a);
+	--wy-hover-bg: var(--wy-c-state-hover, rgba(255, 255, 255, .06));
+
+	/* 深色三级文字原值 #77776f 对卡片底 #26262a 只有 3.34:1、对快捷键底
+	 * #33333a 只有 2.78:1 —— 侧边栏那十几条卡片描述在深色下是整片糊的。
+	 * 令牌里的 #a0a098：对 #26262a = 5.73:1、对 #33333a = 4.76:1，均过 AA。 */
+	--wy-text: var(--wy-c-text, #f0f0ee);
+	--wy-text-2: var(--wy-c-text-2, #a9a9a2);
+	--wy-text-3: var(--wy-c-text-3, #a0a098);
+}
+
+/* ------------------------------------------------------------------ 内容区让位 */
+
+body.wy-sidebar-active #wpcontent,
+body.wy-sidebar-active #wpfooter,
+body.wy-sidebar-active.folded #wpcontent,
+body.wy-sidebar-active.folded #wpfooter,
+body.wy-sidebar-active.auto-fold #wpcontent,
+body.wy-sidebar-active.auto-fold #wpfooter {
+	margin-left: var(--wy-sb-w) !important;
+}
+
+html.wy-sb-folded body.wy-sidebar-active #wpcontent,
+html.wy-sb-folded body.wy-sidebar-active #wpfooter,
+html.wy-sb-folded body.wy-sidebar-active.folded #wpcontent,
+html.wy-sb-folded body.wy-sidebar-active.folded #wpfooter {
+	margin-left: var(--wy-sb-wf) !important;
+}
+
+/* ------------------------------------------------------------------ 区块编辑器页面适配 */
+
+/*
+ * 文章 / 页面编辑页（post.php、post-new.php）、小工具（widgets.php）、
+ * 站点编辑器（site-editor.php）的编辑器骨架 `.interface-interface-skeleton`
+ * 是 **position: fixed**，让位靠 `left`，不是 #wpcontent 的 margin-left ——
+ * 所以上面那条让位规则对它完全无效，必须单独补一条。
+ *
+ * 核心给的是 left: 160px（原生菜单宽）；而编辑器默认就处于 is-fullscreen-mode，
+ * 核心又写了 `body.is-fullscreen-mode .interface-interface-skeleton { left: 0 !important }`
+ * —— 它默认「全屏 = 左侧没有菜单」（核心同一条规则里会把 #adminmenumain 隐藏）。
+ * 但卡片侧边栏是独立 DOM，不吃这个假设、始终占着 300px，
+ * 于是编辑器内容从视口 0 起算，左侧被侧边栏盖住 —— 这就是「内容被压住」的原因。
+ *
+ * 修法：把 left 交还给侧边栏宽度。多带一个 .is-fullscreen-mode 是为了压过
+ * 核心那条 !important（优先级 (0,3,1) > (0,2,1)）—— 同为 !important 时比优先级，
+ * 光靠源码顺序不稳妥。
+ */
+body.wy-sidebar-active .interface-interface-skeleton,
+body.wy-sidebar-active.is-fullscreen-mode .interface-interface-skeleton {
+	left: var(--wy-sb-w) !important;
+}
+
+html.wy-sb-folded body.wy-sidebar-active .interface-interface-skeleton,
+html.wy-sb-folded body.wy-sidebar-active.is-fullscreen-mode .interface-interface-skeleton {
+	left: var(--wy-sb-wf) !important;
+}
+
+/*
+ * 专注模式（WP 7.1 新增，distraction-free）：核心此时已隐藏顶栏，
+ * 侧边栏也一起让位，编辑器才真正满宽 —— 否则会「左边空出 300px，却什么都没有」。
+ * :has() 不被支持时整条规则会被忽略，不影响上面的让位，属于安全降级。
+ */
+body.wy-sidebar-active:has(.editor-editor-interface.is-distraction-free) #wy-sidebar {
+	display: none;
+}
+
+body.wy-sidebar-active:has(.editor-editor-interface.is-distraction-free) .interface-interface-skeleton {
+	left: 0 !important;
+}
+
+/* ------------------------------------------------------------------ 外壳 */
+
+#wy-sidebar {
+	position: fixed;
+	top: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 9990;
+	width: var(--wy-sb-w);
+	display: flex;
+	flex-direction: column;
+	background: var(--wy-sb-bg);
+	border-right: 1px solid var(--wy-sb-line);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+	font-size: var(--wy-fs-base, 13px);
+	line-height: 1.5;
+	color: var(--wy-text);
+	box-sizing: border-box;
+	overflow: hidden;
+}
+
+#wy-sidebar *,
+#wy-sidebar *::before,
+#wy-sidebar *::after {
+	box-sizing: border-box;
+}
+
+#wy-sidebar a {
+	color: inherit;
+	text-decoration: none;
+}
+
+#wy-sidebar button {
+	font-family: inherit;
+}
+
+/* ------------------------------------------------------------------ 品牌头 */
+
+/*
+ * 品牌区高度写死 59px（含底部 1px 描边），折叠 / 展开都用这一个高度。
+ * 不靠上下内边距去凑 —— 那样两态之间会差零点几像素，肉眼能看出轻微跳动。
+ */
+.wy-sb__brand {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	height: 59px;
+	box-sizing: border-box;
+	padding: 0 13px;
+	border-bottom: 1px solid var(--wy-sb-line);
+	flex: none;
+	cursor: pointer;
+	-webkit-user-select: none;
+	user-select: none;
+}
+
+.wy-sb__brand:hover {
+	background: var(--wy-hover-bg);
+}
+
+.wy-sb__brand:focus-visible {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: -2px;
+}
+
+.wy-sb__mark {
+	width: 34px;
+	height: 34px;
+	flex: none;
+	border-radius: var(--wy-r-md, 10px);
+	display: grid;
+	place-items: center;
+	background: var(--wy-accent);
+	color: #fff;
+	font-size: var(--wy-fs-md, 12.5px);
+	font-weight: var(--wy-fw-bold, 700);
+	letter-spacing: .3px;
+}
+
+/*
+ * 品牌方块的「WY」两个字。
+ *
+ * 浅色下 --wy-accent 是深蓝（默认 #2271b1），白字压上去 5.17:1，够看；
+ * 深色下强调色会切到亮蓝 #6ea8fe，同一份白字只剩 2.42:1 —— 方块上的字糊成一团。
+ * 深色反过来用深字，7.12:1，与主按钮的处理保持一致。
+ */
+body.wy-ui-dark .wy-sb__mark {
+	color: #1b1b1d;
+}
+
+.wy-sb__brandtext {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	min-width: 0;
+	flex: 1;
+}
+
+.wy-sb__brandline {
+	display: flex;
+	align-items: baseline;
+	gap: 6px;
+	min-width: 0;
+}
+
+.wy-sb__brandline b {
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1.25;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.wy-sb__brandver {
+	flex: none;
+	font-size: var(--wy-fs-xs, 10.5px);
+	line-height: 1;
+	padding: 3px 5px;
+	/* --wy-r-xs = 6px，tokens.css 里这一档就是留给徽章 / 小 tag 的；原值 5px 不在尺度上 */
+	border-radius: var(--wy-r-xs, 6px);
+	background: var(--wy-badge-bg);
+	color: var(--wy-badge-text);
+	font-variant-numeric: tabular-nums;
+}
+
+.wy-sb__brandtext i {
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-style: normal;
+	color: var(--wy-text-3);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/*
+ * 折叠按钮只在顶栏最左（见「顶栏折叠按钮」一节）。
+ * 品牌区是链接，指向本插件设置页，不再承担折叠职责。
+ */
+
+/* ------------------------------------------------------------------ 搜索 */
+
+.wy-sb__search {
+	position: relative;
+	padding: 10px 12px 4px;
+	flex: none;
+}
+
+.wy-sb__search input {
+	width: 100%;
+	height: 32px;
+	margin: 0;
+	padding: 0 30px 0 30px;
+	/* 输入框归 --wy-r-sm（8px）；原值 9px 不在令牌尺度上 */
+	border-radius: var(--wy-r-sm, 8px);
+	border: 1px solid var(--wy-card-line);
+	background: var(--wy-card-bg);
+	color: var(--wy-text);
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 30px;
+	box-shadow: none;
+	outline: none;
+	-webkit-appearance: none;
+}
+
+.wy-sb__search input:focus {
+	border-color: var(--wy-accent);
+	box-shadow: 0 0 0 1px var(--wy-accent);
+}
+
+.wy-sb__search input::placeholder {
+	color: var(--wy-text-3);
+}
+
+/*
+ * 放大镜图形本身已在 states.css 的 .wy-ico--search 里统一定义。
+ *
+ * 原先这里与 settings.css 的 .wy-set__filtericon 是**逐字节相同**的两份
+ * CSS 画法（圆环 + 旋 45° 的把手），改一处必漏另一处。
+ * 现只保留本位置的定位，图形交给工具类；states.css 最后加载，
+ * 且已把 .wy-sb__searchicon 列入兼容选择器，旧标记照样出图。
+ */
+.wy-sb__searchicon {
+	position: absolute;
+	left: 22px;
+	top: 50%;
+	margin-top: -3px;
+	pointer-events: none;
+}
+
+.wy-sb__search kbd {
+	position: absolute;
+	right: 20px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: var(--wy-fs-xs, 10.5px);
+	line-height: 1;
+	padding: 3px 5px;
+	/* --wy-r-xs = 6px，tokens.css 里这一档就是留给徽章 / 小 tag 的；原值 5px 不在尺度上 */
+	border-radius: var(--wy-r-xs, 6px);
+	background: var(--wy-badge-bg);
+	color: var(--wy-text-3);
+	font-family: inherit;
+	pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ 导航区 */
+
+.wy-sb__nav {
+	flex: 1 1 auto;
+	overflow-y: auto;
+	overflow-x: hidden;
+	padding: 4px 10px 14px;
+	overscroll-behavior: contain;
+	/* 隐藏滚动条但保留滚动：鼠标滚轮、触控板、触屏滑动照常工作 */
+	scrollbar-width: none;          /* Firefox */
+	-ms-overflow-style: none;       /* 旧 Edge / IE */
+}
+
+.wy-sb__nav::-webkit-scrollbar {
+	width: 0;
+	height: 0;
+	display: none;                  /* Chrome / Edge / Safari */
+}
+
+/* 侧栏顶部固定：WanYesea 仪表盘 */
+.wy-sb__pin {
+	margin: 0 0 8px;
+}
+
+.wy-sb__pin.is-active .wy-sb__card {
+	background: var(--wy-a-soft, var(--wy-card-bg-hover));
+	border-color: var(--wy-a, var(--wy-accent));
+}
+
+body.wy-ui-dark .wy-sb__pin.is-active .wy-sb__card {
+	background: var(--wy-a-soft-d, var(--wy-card-bg-hover));
+}
+
+.wy-sb__card--pin .wy-sb__tile .dashicons {
+	font-size: 19px;
+	width: 19px;
+	height: 19px;
+	line-height: 19px;
+}
+
+/* ------------------------------------------------------------------ 分组标题 */
+
+.wy-sb__ghead {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	margin: 0;
+	padding: 12px 6px 6px;
+	border: 0;
+	background: none;
+	cursor: pointer;
+	color: var(--wy-group-text);
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-semibold, 600);
+	letter-spacing: .06em;
+	text-align: left;
+}
+
+.wy-sb__ghead:hover .wy-sb__gname {
+	color: var(--wy-text);
+}
+
+.wy-sb__gname {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	transition: color var(--wy-dur-1, 120ms);
+}
+
+.wy-sb__gcount {
+	flex: none;
+	font-size: var(--wy-fs-xs, 10.5px);
+	line-height: 1;
+	padding: 3px 6px;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-badge-bg);
+	color: var(--wy-badge-text);
+	font-variant-numeric: tabular-nums;
+}
+
+.wy-sb__gchev {
+	flex: none;
+	width: 6px;
+	height: 6px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: rotate(45deg) translate(-1px, -1px);
+	transition: transform var(--wy-dur-2, 160ms) ease;
+	opacity: .8;
+}
+
+.wy-sb__group.is-collapsed .wy-sb__gchev {
+	transform: rotate(-45deg) translate(-1px, -1px);
+}
+
+.wy-sb__group.is-collapsed .wy-sb__list {
+	display: none;
+}
+
+/* ------------------------------------------------------------------ 卡片列表 */
+
+.wy-sb__list {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.wy-sb__item {
+	position: relative;
+}
+
+/*
+ * 卡片三列：图标 | 文本 | 进入指示。
+ * 没有二级页面时不输出 .wy-sb__go，第三列宽度为 0，不影响布局。
+ */
+.wy-sb__card {
+	display: grid;
+	grid-template-columns: 38px minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-radius: var(--wy-r-md, 10px);
+	border: 1px solid var(--wy-card-line);
+	background: var(--wy-card-bg);
+	/*
+	 * 过渡走令牌。原先这里是 `background .12s ease, border-color .12s ease`。
+	 *
+	 * 时长：.12s 与 --wy-dur-1 恰好都是 120ms —— 零变化。
+	 * 曲线：`ease` 换成 --wy-ease（cubic-bezier(.4,0,.2,1)），**这一项不是零变化**：
+	 *   两者数值不同（ease 是 cubic-bezier(.25,.1,.25,1)），新曲线起步更快、收尾更稳。
+	 *   本文件其余卡片类组件早已在用 --wy-ease，这里跟上，同类操作的节奏才一致。
+	 * 本文件还有十几处字面量过渡没令牌化，先把卡片这条主路径收掉。
+	 *
+	 * box-shadow 一并纳入：悬停时新补的那层投影要是不跟着过渡，
+	 * 会出现「底色已经变了、投影还在路上」的错拍。
+	 */
+	transition: background var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            border-color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            box-shadow var(--wy-dur-1, 120ms) var(--wy-ease, ease);
+	min-width: 0;
+	position: relative;
+	overflow: hidden;
+	isolation: isolate;
+}
+
+/* 附属插件自带封面：压一层半透明底，保证标题可读 */
+.wy-sb__item.has-cover .wy-sb__card {
+	background-color: var(--wy-card-bg);
+	background-image: linear-gradient(90deg, rgba(255, 255, 255, .88) 0%, rgba(255, 255, 255, .72) 55%, rgba(255, 255, 255, .55) 100%), var(--wy-cover);
+	background-size: cover;
+	background-position: center;
+}
+
+body.wy-ui-dark .wy-sb__item.has-cover .wy-sb__card {
+	background-image: linear-gradient(90deg, rgba(38, 38, 42, .92) 0%, rgba(38, 38, 42, .78) 55%, rgba(38, 38, 42, .62) 100%), var(--wy-cover);
+}
+
+.wy-sb__card:hover {
+	background: var(--wy-card-bg-hover);
+	border-color: var(--wy-a, var(--wy-card-line));
+	/*
+	 * 悬停补一层极浅的投影（--wy-sh-1）。
+	 *
+	 * 仪表盘卡片早就在悬停时 translateY(-2px) + 投影，而侧栏这一列是完全扁平的 ——
+	 * 同一套设计语言里两种手感。这里刻意**不做位移**：这是间距只有 4px 的密集
+	 * 卡片列，位移会让整列在鼠标划过时轻微跳动，反而显得不稳。只补投影。
+	 */
+	box-shadow: var(--wy-sh-1, 0 1px 2px rgba(0, 0, 0, .05));
+}
+
+.wy-sb__item.has-cover .wy-sb__card:hover {
+	background-color: var(--wy-card-bg-hover);
+	background-image: linear-gradient(90deg, rgba(255, 255, 255, .82) 0%, rgba(255, 255, 255, .64) 55%, rgba(255, 255, 255, .48) 100%), var(--wy-cover);
+	background-size: cover;
+	background-position: center;
+}
+
+body.wy-ui-dark .wy-sb__item.has-cover .wy-sb__card:hover {
+	background-image: linear-gradient(90deg, rgba(38, 38, 42, .86) 0%, rgba(38, 38, 42, .72) 55%, rgba(38, 38, 42, .56) 100%), var(--wy-cover);
+}
+
+.wy-sb__card:focus-visible {
+	outline: var(--wy-ring-width, 2px) solid var(--wy-ring-color, var(--wy-accent));
+	outline-offset: var(--wy-ring-offset, 1px);
+}
+
+.wy-sb__item.is-active .wy-sb__card {
+	background: var(--wy-a-soft, var(--wy-card-bg-hover));
+	border-color: var(--wy-a, var(--wy-accent));
+}
+
+.wy-sb__item.has-cover.is-active .wy-sb__card {
+	background-color: var(--wy-a-soft, var(--wy-card-bg-hover));
+	background-image: linear-gradient(90deg, rgba(255, 255, 255, .78) 0%, rgba(255, 255, 255, .58) 55%, rgba(255, 255, 255, .42) 100%), var(--wy-cover);
+	background-size: cover;
+	background-position: center;
+}
+
+/* 深色主题下换成压暗的强调色底（浅色底在深色背景上会刺眼） */
+body.wy-ui-dark .wy-sb__item.is-active .wy-sb__card {
+	background: var(--wy-a-soft-d, var(--wy-card-bg-hover));
+}
+
+body.wy-ui-dark .wy-sb__item.has-cover.is-active .wy-sb__card {
+	background-color: var(--wy-a-soft-d, var(--wy-card-bg-hover));
+	background-image: linear-gradient(90deg, rgba(38, 38, 42, .88) 0%, rgba(38, 38, 42, .74) 55%, rgba(38, 38, 42, .58) 100%), var(--wy-cover);
+}
+
+/*
+ * 选中卡片的底是「强调色 + 深底」的混合（--wy-a-soft-d），比普通卡片底亮一档，
+ * 三级文字压在上面只剩 2.45:1。这里单独升到二级色 —— 4.68:1，达标。
+ * 只提 desc，标题仍走 --wy-text，选中态的层级不受影响。
+ */
+body.wy-ui-dark .wy-sb__item.is-active .wy-sb__desc {
+	color: var(--wy-text-2);
+}
+
+body.wy-ui-dark .wy-sb__card:hover {
+	background: var(--wy-a-soft-d, var(--wy-card-bg-hover));
+}
+
+body.wy-ui-dark .wy-sb__item.has-cover .wy-sb__card:hover {
+	background-color: var(--wy-a-soft-d, var(--wy-card-bg-hover));
+	background-image: linear-gradient(90deg, rgba(38, 38, 42, .86) 0%, rgba(38, 38, 42, .72) 55%, rgba(38, 38, 42, .56) 100%), var(--wy-cover);
+	background-size: cover;
+	background-position: center;
+}
+
+/* 方形图标（前置视觉锚点） */
+
+.wy-sb__tile {
+	width: 38px;
+	height: 38px;
+	flex: none;
+	/*
+	 * 与所在卡片同半径（--wy-r-md = 10px）。原值 9px —— 不在令牌尺度上，
+	 * 又比卡片小 1px：38px 的方块嵌在 10px 圆角的卡片里，两个圆角挨着看
+	 * 会有极轻微的「不同心」。
+	 *
+	 * tokens.css 把「图标块」记在 --wy-r-lg（12px）名下，但 12px 配 38px 的方块
+	 * 比例上偏圆（仪表盘那枚是 42px 配 12px），这里取与父级卡片一致更稳。
+	 */
+	border-radius: var(--wy-r-md, 10px);
+	display: grid;
+	place-items: center;
+	background: var(--wy-a-soft, var(--wy-badge-bg));
+	border: 1px solid var(--wy-a-line, var(--wy-card-line));
+	color: var(--wy-a, var(--wy-accent));
+	overflow: hidden;
+}
+
+body.wy-ui-dark .wy-sb__tile {
+	background: var(--wy-a-soft-d, var(--wy-badge-bg));
+	border-color: var(--wy-a-line-d, var(--wy-card-line));
+}
+
+.wy-sb__tile .dashicons {
+	font-size: 19px;
+	width: 19px;
+	height: 19px;
+	line-height: 19px;
+}
+
+.wy-sb__tile img {
+	width: 20px;
+	height: 20px;
+	object-fit: contain;
+	display: block;
+}
+
+.wy-sb__letter {
+	font-size: var(--wy-fs-lg, 14px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1;
+}
+
+/* 文本块 */
+
+.wy-sb__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.wy-sb__line {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+
+.wy-sb__title {
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1.3;
+	color: var(--wy-text);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+
+.wy-sb__badge {
+	margin-left: auto;
+	flex: none;
+	font-size: var(--wy-fs-xs, 10.5px);
+	line-height: 1;
+	padding: 3px 5px;
+	/* --wy-r-xs = 6px，tokens.css 里这一档就是留给徽章 / 小 tag 的；原值 5px 不在尺度上 */
+	border-radius: var(--wy-r-xs, 6px);
+	background: var(--wy-badge-bg);
+	color: var(--wy-badge-text);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.wy-sb__desc {
+	font-size: var(--wy-fs-sm, 11.5px);
+	line-height: 1.35;
+	color: var(--wy-text-3);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/*
+ * 进入指示：二级菜单已经卡片化到面板页里，这里只表示「点进去还有内容」。
+ * 刻意不做成可点的展开按钮 —— 展开入口已经取消，整张卡片就是入口。
+ */
+/*
+ * 图形本身（6px 方块留两条边、旋 -45°）已统一到 states.css 的 .wy-ico--chev，
+ * 本类名也在那份兼容名单里。这里只留布局与过渡。
+ *
+ * 注意：工具类用 currentColor 上色，因此 hover 态要改的是 color 而不是
+ * border-color —— 直接写 border-color 会把工具类留出的两条透明边一起点亮，
+ * 尖角变成一个完整方框。
+ */
+.wy-sb__go {
+	flex: none;
+	transition: color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            transform var(--wy-dur-1, 120ms) var(--wy-ease, ease);
+}
+
+/* hover 时换色（currentColor）并向右轻推一点，暗示「点进去」。
+ * 方向基类的 rotate(-45deg) 要一并带上，否则 translate 会覆盖掉旋转。 */
+.wy-sb__card:hover .wy-sb__go {
+	color: var(--wy-a, var(--wy-accent));
+	transform: rotate(-45deg) translate(2px, 2px);
+}
+
+/*
+ * 当前页的箭头同样换成强调色。
+ * 原先只有 hover 会换色 —— 于是「鼠标停在哪」比「我在哪」更显眼，主次是反的。
+ * 只改颜色、不加位移：那 2px 的推挤是悬停反馈，当前页不该一直顶着它。
+ */
+.wy-sb__item.is-active .wy-sb__go {
+	color: var(--wy-a, var(--wy-accent));
+}
+
+/* 空结果 */
+
+.wy-sb__empty {
+	margin: 18px 6px;
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-text-3);
+	text-align: center;
+}
+
+.wy-sb__empty[hidden] {
+	display: none;
+}
+
+/* ------------------------------------------------------------------ 折叠态（桌面） */
+
+/*
+ * 折叠态是「侧边栏外壳」的状态，不是组件类自身的状态 —— 所以这一节的每条规则
+ * 都锚定到 #wy-sidebar。
+ *
+ * 为什么必须锚定：html.wy-sb-folded 是由 sidebar.js 写在 <html> 上的（用户折叠过
+ * 侧边栏就会一直带着），它描述的是「那个外壳收起来了」，而不是「所有 .wy-sb__*
+ * 组件都该隐藏」。不锚定外壳的话，任何在侧边栏之外复用 .wy-sb__* 的地方
+ * （比如曾经设置页里的实时预览）都会连带被折叠成光秃图标。
+ */
+
+html.wy-sb-folded #wy-sidebar {
+	width: var(--wy-sb-wf);
+}
+
+html.wy-sb-folded #wy-sidebar .wy-sb__brandtext,
+html.wy-sb-folded #wy-sidebar .wy-sb__search,
+html.wy-sb-folded #wy-sidebar .wy-sb__text,
+html.wy-sb-folded #wy-sidebar .wy-sb__go,
+html.wy-sb-folded #wy-sidebar .wy-sb__gname,
+html.wy-sb-folded #wy-sidebar .wy-sb__gcount,
+html.wy-sb-folded #wy-sidebar .wy-sb__empty {
+	display: none;
+}
+
+/*
+ * 折叠后品牌区只剩一个方形图标，居中即可。
+ * 它仍然是指向设置页的链接；展开靠顶栏左侧那个按钮。
+ *
+ * 高度由 .wy-sb__brand 的 height 固定，这里只改水平内边距和居中方式，
+ * 图标尺寸也不动 —— 所以折叠 / 展开时 logo 区域高度完全不变，只有宽度在变。
+ */
+html.wy-sb-folded #wy-sidebar .wy-sb__brand {
+	justify-content: center;
+	padding: 0;
+}
+
+html.wy-sb-folded #wy-sidebar .wy-sb__nav {
+	padding: 6px 8px 14px;
+}
+
+html.wy-sb-folded #wy-sidebar .wy-sb__ghead {
+	justify-content: center;
+	padding: 8px 0 4px;
+}
+
+html.wy-sb-folded #wy-sidebar .wy-sb__gchev {
+	display: none;
+}
+
+/*
+ * 折叠态：卡片和图标块的所有外框（描边 + 底色）都去掉，只留图形本身。
+ * 悬停 / 当前页改用一层圆角底色做反馈，不再画框。
+ */
+html.wy-sb-folded #wy-sidebar .wy-sb__card,
+html.wy-sb-folded #wy-sidebar .wy-sb__tile {
+	background: none;
+	border-color: transparent;
+}
+
+html.wy-sb-folded #wy-sidebar .wy-sb__card {
+	grid-template-columns: 1fr;
+	justify-items: center;
+	padding: 8px 0;
+}
+
+html.wy-sb-folded #wy-sidebar .wy-sb__card:hover {
+	background: var(--wy-hover-bg);
+	border-color: transparent;
+}
+
+html.wy-sb-folded #wy-sidebar .wy-sb__item.is-active .wy-sb__card {
+	background: var(--wy-a-soft, var(--wy-hover-bg));
+	border-color: transparent;
+}
+
+html.wy-sb-folded body.wy-ui-dark #wy-sidebar .wy-sb__card:hover,
+html.wy-sb-folded body.wy-ui-dark #wy-sidebar .wy-sb__item.is-active .wy-sb__card {
+	background: var(--wy-a-soft-d, var(--wy-hover-bg));
+	border-color: transparent;
+}
+
+/* ------------------------------------------------------------------ 移动端抽屉 */
+
+.wy-sb__scrim {
+	display: none;
+	pointer-events: none;
+}
+
+@media screen and (max-width: 960px) {
+	#wy-sidebar {
+		top: var(--wy-bar-h);
+		transform: translateX(-100%);
+		transition: transform var(--wy-dur-3, 220ms) ease;
+		box-shadow: var(--wy-sh-drawer, 0 0 30px rgba(0, 0, 0, .22));
+		z-index: 99999;
+	}
+
+	/* 窄屏下工具栏回到整屏宽，侧边栏变成抽屉盖在下面 */
+	body.wy-sidebar-active #wpadminbar,
+	html.wy-sb-folded body.wy-sidebar-active #wpadminbar {
+		left: 0;
+		right: 0;
+		width: 100%;
+	}
+
+	/* 窄屏下按钮变成抽屉开关：略放大触摸目标，仍保持芯片形态 */
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold {
+		display: block;
+	}
+
+	body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-fold > .ab-item {
+		width: 40px;
+		height: 40px !important;
+		margin: 8px 6px 8px 8px !important;
+	}
+
+	body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-my-account > .ab-item {
+		height: 40px !important;
+		margin: 8px 8px 8px 4px !important;
+		padding: 0 10px 0 5px !important;
+	}
+
+	body.wy-sb-open #wy-sidebar {
+		transform: none;
+	}
+
+	body.wy-sidebar-active #wpcontent,
+	body.wy-sidebar-active #wpfooter,
+	body.wy-sidebar-active.folded #wpcontent,
+	body.wy-sidebar-active.folded #wpfooter,
+	body.wy-sidebar-active.auto-fold #wpcontent,
+	body.wy-sidebar-active.auto-fold #wpfooter,
+	html.wy-sb-folded body.wy-sidebar-active #wpcontent,
+	html.wy-sb-folded body.wy-sidebar-active #wpfooter {
+		margin-left: 0 !important;
+	}
+
+	/*
+	 * 窄屏侧边栏转成抽屉（盖在内容上、默认收起），编辑器骨架同样占满整宽。
+	 * 选择器必须与桌面那组一一对应 —— 同为 !important 时比优先级，
+	 * 少写一个 .is-fullscreen-mode 就压不过桌面那条。
+	 */
+	body.wy-sidebar-active .interface-interface-skeleton,
+	body.wy-sidebar-active.is-fullscreen-mode .interface-interface-skeleton,
+	html.wy-sb-folded body.wy-sidebar-active .interface-interface-skeleton,
+	html.wy-sb-folded body.wy-sidebar-active.is-fullscreen-mode .interface-interface-skeleton {
+		left: 0 !important;
+	}
+
+	.wy-sb__scrim {
+		display: block;
+		pointer-events: none;
+		position: fixed;
+		top: var(--wy-bar-h);
+		right: 0;
+		bottom: 0;
+		left: 0;
+		z-index: 99998;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: rgba(0, 0, 0, .38);
+		cursor: pointer;
+		opacity: 0;
+		visibility: hidden;
+		transition: opacity var(--wy-dur-3, 220ms) ease, visibility var(--wy-dur-3, 220ms);
+	}
+
+	body.wy-sb-open .wy-sb__scrim {
+		opacity: 1;
+		visibility: visible;
+		pointer-events: auto;
+	}
+}
+
+/* ------------------------------------------------------------------ 面板页：站点级通知独立成块 */
+
+/*
+ * 主题 / 插件用 admin_notices 输出的提示条（例如子比主题的「欢迎使用 Zibll」提示）
+ * 是**站点级通知**，不属于面板内容。
+ *
+ * 关键在落点：wp-admin/js/common.js 会把 `div.updated / div.error / div.notice`
+ * 插到页面里第一个 `.wp-header-end` 之后，**找不到锚点时**才退回到
+ * 「内容区第一个 `.wrap h1` / `.wrap h2`」。面板页头卡片里正好有一个
+ * `<h1 class="wy-panel__title">`，于是通知被塞进卡片内部（夹在图标与标题之间）。
+ *
+ * 真正解决落点的是 templates/panel.php 里的 `<hr class="wp-header-end">`；
+ * 这里只统一外边距 —— **不改外观**，配色和图标仍然由输出方（主题 / 插件）决定。
+ */
+body.wy-panel-page .wy-panel > .notice,
+body.wy-panel-page .wy-panel > .updated,
+body.wy-panel-page .wy-panel > .error,
+body.wy-panel-page .wy-panel > .update-nag {
+	box-sizing: border-box;
+	margin: 0 0 16px;
+}
+
+/* 兜底：通知若没被 JS 挪进来、仍留在 #wpbody-content 顶层，也让它与面板同宽对齐 */
+body.wy-panel-page #wpbody-content > .notice,
+body.wy-panel-page #wpbody-content > .updated,
+body.wy-panel-page #wpbody-content > .error,
+body.wy-panel-page #wpbody-content > .update-nag {
+	box-sizing: border-box;
+	max-width: none;
+	margin: 12px 20px 22px 2px;
+}
+
+@media screen and (max-width: 782px) {
+	body.wy-panel-page #wpbody-content > .notice,
+	body.wy-panel-page #wpbody-content > .updated,
+	body.wy-panel-page #wpbody-content > .error,
+	body.wy-panel-page #wpbody-content > .update-nag {
+		margin: 10px 10px 18px;
+	}
+}
+
+/* ------------------------------------------------------------------ 二级菜单面板 */
+
+/*
+ * 点侧边栏卡片后由本插件接管，在内容区把二级菜单卡片化。
+ *
+ * 作用域用 .wy-panel 而不是 body.wy-sidebar-active —— 面板是一个独立页面，
+ * 即使卡片式侧边栏被临时关掉，直接访问它的地址也不该变成无样式的白页。
+ * 所有变量都带浅色兜底：侧边栏开启时继承 body 上的那套，关闭时用兜底值。
+ */
+
+/*
+ * 宽度：跟设置页（.wy-set）一致 —— **不设上限**，铺满内容区。
+ *
+ * 这里原先写着 max-width: 1200px，和设置页的无约束、仪表盘的 1100px 三套口径
+ * 并存（UI-DESIGN.md 问题 #7）。后果在宽屏上很直观：只有面板页右侧空出一大块，
+ * 而「基础UI插件 / API插件 / 私信系统 / VIP插件 / 实况图片」这些设置页是满宽的，
+ * 点进点出内容区宽度会跳变。
+ *
+ * 保留 `none` 而不是直接删属性：子主题可能给 .wrap 加过 max-width，
+ * 显式写死才能保证这一层不被外层重新夹住。
+ */
+.wy-panel {
+	max-width: none;
+	padding-bottom: 30px;
+}
+
+/* 页内面包屑：分组 › 菜单名 */
+
+.wy-panel__crumb {
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	margin: 6px 0 10px;
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-text-3, #9b9b94);
+}
+
+.wy-panel__crumbsep {
+	width: 6px;
+	height: 6px;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	opacity: .7;
+	transform: rotate(-45deg) translate(-1px, -1px);
+}
+
+.wy-panel__crumbnow {
+	color: var(--wy-text, #1d1d1b);
+	font-weight: var(--wy-fw-medium, 500);
+}
+
+/* 页头：图标 + 标题 / 描述 + 原始页面入口
+ *
+ * 几何与设置页的 .wy-set__head 对齐（同样是 46px 图标块 + 两行文字 + 右侧操作，
+ * gap 12 / 内边距 16×18 / 圆角 xl / 下外边距与栅格一致）。
+ * 之前这里的圆角、下边距都是字面量，和设置页差 2px 且没法统一调。 */
+.wy-panel__head {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--wy-s-3, 12px);
+	margin: 0 0 var(--wy-s-5, 20px);
+	padding: var(--wy-s-4, 16px) var(--wy-s-5, 20px);
+	border: 1px solid var(--wy-card-line, #e7e7e2);
+	border-radius: var(--wy-r-xl, 14px);
+	background: var(--wy-card-bg, #fff);
+}
+
+.wy-panel__tile {
+	width: 46px;
+	height: 46px;
+	flex: none;
+	border-radius: var(--wy-r-lg, 12px);
+	display: grid;
+	place-items: center;
+	background: var(--wy-a-soft, #eef2ff);
+	border: 1px solid var(--wy-a-line, #dbe3ff);
+	color: var(--wy-a, var(--wy-c-brand, #3b82f6));
+	overflow: hidden;
+}
+
+.wy-panel__tile .dashicons {
+	font-size: 22px;
+	width: 22px;
+	height: 22px;
+	line-height: 22px;
+}
+
+.wy-panel__tile img {
+	width: 24px;
+	height: 24px;
+	object-fit: contain;
+	display: block;
+}
+
+.wy-panel__tile .wy-letter {
+	font-size: var(--wy-fs-2xl, 17px);
+	font-weight: 700;
+	line-height: 1;
+}
+
+.wy-panel__meta {
+	flex: 1;
+	min-width: 0;
+}
+
+.wy-panel .wy-panel__title {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	font-size: var(--wy-fs-2xl, 17px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1.35;
+	color: var(--wy-text, #1d1d1b);
+}
+
+.wy-panel__ver {
+	flex: none;
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	line-height: 1;
+	padding: 3px 6px;
+	border-radius: var(--wy-r-xs, 6px);
+	background: var(--wy-badge-bg, #f1f1ed);
+	color: var(--wy-badge-text, #6b6b66);
+	font-variant-numeric: tabular-nums;
+}
+
+.wy-panel__desc {
+	margin: 4px 0 0;
+	font-size: var(--wy-fs-md, 12.5px);
+	line-height: 1.5;
+	color: var(--wy-text-3, #9b9b94);
+}
+
+.wy-panel__actions {
+	flex: none;
+	align-self: center;
+}
+
+/* 二级菜单卡片网格 */
+
+.wy-panel__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 10px;
+}
+
+.wy-panel__card {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 14px;
+	border: 1px solid var(--wy-card-line, #e7e7e2);
+	border-radius: var(--wy-r-lg, 12px);
+	background: var(--wy-card-bg, #fff);
+	color: var(--wy-text, #1d1d1b);
+	text-decoration: none;
+	box-shadow: none;
+	transition: border-color var(--wy-dur-1, 120ms) ease, background var(--wy-dur-1, 120ms) ease, transform var(--wy-dur-1, 120ms) ease;
+}
+
+.wy-panel__card:hover,
+.wy-panel__card:focus {
+	border-color: var(--wy-a, #3b82f6);
+	background: var(--wy-card-bg-hover, #fbfbf9);
+	color: var(--wy-text, #1d1d1b);
+	transform: translateY(-1px);
+	box-shadow: none;
+}
+
+.wy-panel__card:focus-visible {
+	outline: 2px solid var(--wy-a, #3b82f6);
+	outline-offset: 1px;
+}
+
+/*
+ * 当前页。
+ *
+ * 模板一直在输出 is-active，但之前这里没有对应规则 —— 面板页里「我在哪一页」
+ * 是完全没有视觉反馈的。现在补齐，取色与侧边栏卡片选中态、顶栏二级项、
+ * 侧边栏子项完全同一套（强调色软底 + 强调色描边）。
+ */
+.wy-panel__card.is-active {
+	border-color: var(--wy-a, #3b82f6);
+	background: var(--wy-a-soft, var(--wy-card-bg-hover));
+}
+
+body.wy-ui-dark .wy-panel__card.is-active {
+	background: var(--wy-a-soft-d, var(--wy-card-bg-hover));
+}
+
+.wy-panel__card.is-active .wy-panel__cname {
+	color: var(--wy-text, #1d1d1b);
+}
+
+.wy-panel__ctile {
+	width: 34px;
+	height: 34px;
+	flex: none;
+	/* 与 .wy-sb__tile 同一角色（图标方块），归 --wy-r-md；原值 9px 不在尺度上 */
+	border-radius: var(--wy-r-md, 10px);
+	display: grid;
+	place-items: center;
+	background: var(--wy-a-soft, #eef2ff);
+	border: 1px solid var(--wy-a-line, #dbe3ff);
+	color: var(--wy-a, #3b82f6);
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-bold, 700);
+	line-height: 1;
+}
+
+.wy-panel__ctext {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+
+.wy-panel__cname {
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1.3;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.wy-panel__cdesc {
+	font-size: var(--wy-fs-sm, 11.5px);
+	line-height: 1.3;
+	color: var(--wy-text-3, #9b9b94);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* 图形同上，统一到 states.css 的 .wy-ico--chev 兼容名单 */
+.wy-panel__cgo {
+	flex: none;
+	transition: color var(--wy-dur-1, 120ms) var(--wy-ease, ease);
+}
+
+/* 同样只改 color（工具类靠 currentColor 上色） */
+.wy-panel__card:hover .wy-panel__cgo {
+	color: var(--wy-a, var(--wy-c-brand, #3b82f6));
+}
+
+/* 空状态 */
+
+.wy-panel__empty {
+	max-width: 560px;
+	margin-top: 14px;
+	padding: 22px;
+	border: 1px solid var(--wy-card-line, #e7e7e2);
+	border-radius: var(--wy-r-xl, 14px);
+	background: var(--wy-card-bg, #fff);
+	color: var(--wy-text-2, #6b6b66);
+}
+
+@media screen and (max-width: 782px) {
+	.wy-panel__grid {
+		grid-template-columns: 1fr;
+	}
+
+	.wy-panel__head {
+		flex-wrap: wrap;
+	}
+
+	.wy-panel__actions {
+		width: 100%;
+	}
+}
+
+/* ------------------------------------------------------------------ 顶栏二级导航 */
+
+/*
+ * 当前板块的二级菜单是顶栏里的一个**节点**（`#wp-admin-bar-wanyesea-ui-subnav`），
+ * 和折叠按钮、用户菜单**并排在同一行**：折叠按钮最左，用户菜单最右，
+ * 二级菜单吃掉中间剩下的全部宽度。
+ *
+ * 核心里 `#wp-admin-bar-top-secondary` 常靠 `float: right` 贴右，但 DOM 顺序
+ * 其实可能排在 `root-default` **前面**。我们改成 flex 并清掉 float 之后，
+ * 若不显式 `order`，个人菜单就会跑到最左边。
+ *
+ * 顶栏高度提到 56px（`--wy-bar-h`），内容区 `padding-top` 通过
+ * `--wp-admin--admin-bar--height: var(--wy-bar-h)` 同步。
+ * 中间导航轨用 fit-content，避免「半截菜单 + 大片空白白条」。
+ */
+
+:root {
+	--wy-bar-h: 56px;
+}
+
+/* 内容区 padding-top / scroll-padding 跟顶栏同一高度 */
+html.wp-toolbar {
+	--wp-admin--admin-bar--height: var(--wy-bar-h);
+}
+
+/*
+ * 原先这里还有一段 `@media (max-width: 782px) { :root { --wy-bar-h: 56px } }`，
+ * 与上面的值完全相同 —— 媒体查询里重声明一个等值的自定义属性不会改变任何结果，
+ * 却会让人误以为窄屏下顶栏高度另有玄机。已删除。
+ */
+
+body.wy-sidebar-active #wpadminbar {
+	height: var(--wy-bar-h);
+	min-height: var(--wy-bar-h);
+}
+
+body.wy-sidebar-active #wpadminbar > #wp-toolbar,
+body.wy-sidebar-active #wpadminbar .quicklinks {
+	display: flex;
+	align-items: stretch;
+	flex-wrap: nowrap;
+	height: var(--wy-bar-h);
+	min-width: 0;
+}
+
+/*
+ * 左侧一组（折叠 + 二级）：吃掉剩余宽度。
+ * order:1 —— 不管 DOM 谁先谁后，视觉上永远在左。
+ */
+body.wy-sidebar-active #wpadminbar ul#wp-admin-bar-root-default {
+	display: flex;
+	align-items: stretch;
+	flex: 1 1 auto;
+	float: none;
+	min-width: 0;
+	order: 1;
+}
+
+/*
+ * 右侧一组（个人菜单）：永远贴右。
+ * order:2 + margin-left:auto 双保险，压过 DOM 顺序与残留 float。
+ */
+body.wy-sidebar-active #wpadminbar ul#wp-admin-bar-top-secondary {
+	display: flex;
+	align-items: stretch;
+	flex: 0 0 auto;
+	float: none;
+	margin-left: auto;
+	order: 2;
+}
+
+/* float 全部让位给 flex；position 保持核心的 relative 不动 */
+body.wy-sidebar-active #wpadminbar ul li {
+	float: none;
+}
+
+/*
+ * 二级菜单节点：吃掉中间剩下的宽度。
+ *
+ * 垂直居中不走 flex（不可靠）：核心 `#wpadminbar .quicklinks .ab-empty-item`
+ * 写死了 height:32px / display:block，二级节点正好是 ab-empty-item，
+ * 白轨会被钉在 32px 盒子顶上再往外溢，看起来就「偏上」。
+ * 做法与折叠按钮一致：子项固定 40px + 上下 margin:8px（(56-40)/2）。
+ */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav {
+	position: relative;
+	flex: 1 1 auto;
+	align-self: stretch;
+	min-width: 0;
+	max-width: 100%;
+	width: auto;
+	height: auto;
+	margin: 0;
+	padding: 0;
+	float: none;
+	overflow: visible;
+	z-index: auto;
+}
+
+/*
+ * 必须压过核心 `.quicklinks .ab-empty-item { height:32px; display:block }`。
+ * 选择器带上 .quicklinks + .ab-empty-item，高度 / display / margin 用 !important。
+ */
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav > .ab-item,
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav > .ab-empty-item {
+	display: flex !important;
+	align-items: center;
+	justify-content: flex-start;
+	box-sizing: border-box !important;
+	width: auto;
+	max-width: 100%;
+	height: 40px !important;
+	min-height: 40px !important;
+	min-width: 0;
+	margin: 8px 8px 8px 0 !important;
+	padding: 0 !important;
+	overflow: visible;
+	cursor: default;
+	background: transparent;
+	box-shadow: none;
+	color: var(--wy-text-2);
+	font-size: var(--wy-fs-base, 13px);
+	line-height: 1 !important;
+}
+
+/*
+ * 二级菜单轨：宽度跟内容走（fit-content），最多不超过可用宽度。
+ * overflow 只藏在 list 上 —— 轨本身要 visible，否则「更多」下拉会被裁掉。
+ *
+ * 轨内文字偏上的根因：核心 `#wpadminbar .quicklinks a { height:32px; display:block }`
+ * 会打到轨里每一个 <a>（板块名、二级项），再叠上 line-height:2.46，
+ * 字就贴在白轨顶部。下面整段用 !important 把轨内链路压回去。
+ */
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub {
+	display: flex !important;
+	flex-wrap: nowrap;
+	align-items: center !important;
+	gap: 8px;
+	box-sizing: border-box !important;
+	width: fit-content;
+	max-width: 100%;
+	min-width: 0;
+	height: 40px !important;
+	margin: 0 !important;
+	padding: 0 6px !important;
+	overflow: visible;
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-r-lg, 12px);
+	background: var(--wy-card-bg);
+	box-shadow: 0 1px 0 rgba(0, 0, 0, .03);
+	line-height: 1 !important;
+	font-size: var(--wy-fs-base, 13px);
+}
+
+/* 空节点别冒出 dashicons 伪元素，flex 布局会被它顶歪 */
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav > .ab-item::before,
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav > .ab-empty-item::before {
+	content: none !important;
+	display: none !important;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub,
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub * {
+	line-height: 1 !important;
+	font-size: var(--wy-fs-base, 13px);
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub *,
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub *::before,
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub *::after {
+	box-sizing: border-box !important;
+}
+
+/* 轨内所有链接：压过核心 .quicklinks a 的 height:32px / display:block */
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub a {
+	display: inline-flex !important;
+	align-items: center !important;
+	float: none !important;
+	height: 28px !important;
+	min-height: 28px !important;
+	max-height: 28px !important;
+	margin: 0 !important;
+	padding-top: 0 !important;
+	padding-bottom: 0 !important;
+	line-height: 1 !important;
+	vertical-align: middle;
+}
+
+/* 板块标签：方形图标 + 板块名 */
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__board {
+	display: inline-flex !important;
+	align-items: center !important;
+	align-self: center;
+	gap: 8px;
+	flex: 0 1 auto;
+	min-width: 0;
+	max-width: 160px;
+	height: 28px !important;
+	padding: 0 4px 0 2px !important;
+	overflow: hidden;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__boardmeta {
+	display: flex !important;
+	flex-direction: row;
+	align-items: center !important;
+	justify-content: center;
+	gap: 0;
+	min-width: 0;
+	max-width: 100%;
+	height: 28px !important;
+	overflow: hidden;
+	line-height: 1 !important;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__group {
+	display: none !important;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__tile {
+	width: 22px !important;
+	height: 22px !important;
+	flex: none;
+	border-radius: var(--wy-r-xs, 6px);
+	display: grid !important;
+	place-items: center;
+	background: var(--wy-a-soft, var(--wy-badge-bg));
+	border: 1px solid var(--wy-a-line, var(--wy-card-line));
+	color: var(--wy-a, var(--wy-accent));
+	overflow: hidden;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__boardname {
+	display: inline-flex !important;
+	align-items: center !important;
+	max-width: 100%;
+	height: 28px !important;
+	padding: 0 !important;
+	font-size: var(--wy-fs-base, 13px) !important;
+	font-weight: var(--wy-fw-semibold, 600);
+	letter-spacing: .01em;
+	line-height: 1 !important;
+	color: var(--wy-text);
+	text-decoration: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__boardname:hover {
+	color: var(--wy-a, var(--wy-accent));
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__div {
+	flex: 0 0 auto;
+	align-self: center;
+	width: 1px !important;
+	height: 16px !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	background: var(--wy-card-line);
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__list {
+	display: flex !important;
+	flex-wrap: nowrap;
+	align-items: center !important;
+	align-self: center;
+	gap: 4px;
+	flex: 1 1 auto;
+	min-width: 0;
+	max-width: 100%;
+	height: 28px !important;
+	margin: 0 !important;
+	padding: 0 2px !important;
+	overflow: hidden;
+	list-style: none;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__cell {
+	display: flex !important;
+	align-items: center !important;
+	flex: 0 0 auto;
+	float: none !important;
+	position: static;
+	z-index: auto;
+	height: 28px !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	max-width: 148px;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__item {
+	display: inline-flex !important;
+	align-items: center !important;
+	max-width: 148px;
+	height: 28px !important;
+	padding: 0 11px !important;
+	border-radius: var(--wy-r-sm, 8px);
+	border: 1px solid transparent;
+	font-size: var(--wy-fs-base, 13px) !important;
+	font-weight: var(--wy-fw-normal, 400);
+	line-height: 1 !important;
+	color: var(--wy-text-2);
+	text-decoration: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	transition: background var(--wy-dur-2, 160ms) ease, border-color var(--wy-dur-2, 160ms) ease, color var(--wy-dur-2, 160ms) ease;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__tile .dashicons {
+	font-size: 13px;
+	width: 13px;
+	height: 13px;
+	line-height: 13px;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__tile img {
+	width: 13px;
+	height: 13px;
+	object-fit: contain;
+	display: block;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__letter {
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1 !important;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__item:hover {
+	background: var(--wy-hover-bg);
+	border-color: var(--wy-card-line);
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__item:focus-visible {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: 1px;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__item.is-active {
+	background: var(--wy-a-soft, var(--wy-card-bg-hover));
+	border-color: var(--wy-a-line, var(--wy-a, var(--wy-accent)));
+	color: var(--wy-a, var(--wy-accent));
+	font-weight: var(--wy-fw-semibold, 600);
+}
+
+body.wy-sidebar-active.wy-ui-dark #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__item.is-active {
+	background: var(--wy-a-soft-d, var(--wy-card-bg-hover));
+	color: var(--wy-text);
+}
+
+/*
+ * ≤782px：二级菜单收成一个触发按钮 + 底部浮层。
+ *
+ * 为什么移动端不也横排：顶栏本来就 46px，硬塞一排二级项会把第一行挤到没法用，
+ * 而且会和左侧的抽屉按钮形成两个并排的导航入口，容易点错。
+ */
+@media screen and (max-width: 782px) {
+	/*
+	 * 核心在这个断点用 `#wp-toolbar > ul > li { display: none }` 隐藏所有顶栏节点、
+	 * 再按白名单放行少数几个 —— 折叠按钮与二级菜单都不在白名单里，必须显式 display。
+	 */
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-fold,
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav,
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg,
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-my-account {
+		display: block;
+	}
+
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+
+	body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav > .ab-item,
+	body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav > .ab-empty-item {
+		width: 100%;
+		max-width: none;
+		margin: 8px 4px !important;
+		padding: 0 !important;
+	}
+
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub {
+		width: 100%;
+		height: 40px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		border-radius: 0;
+		box-shadow: none;
+		overflow: visible;
+	}
+
+	/* 桌面形态的四个部件让位给触发按钮 */
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__board,
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__div,
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__list,
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__more {
+		display: none;
+	}
+}
+
+/* ------------------------------------------------------------------ 顶栏「更多」下拉 */
+
+/*
+ * 一行放不下的二级项收进这里。按钮与下拉都是 JS 接管（见 sidebar.js）：
+ * - 默认 hidden —— 一行放得下的板块根本不会看到它；
+ * - 下拉本体用 visibility + opacity 做开合，不用 display，动画才有中间态。
+ */
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__more {
+	position: relative;
+	display: flex !important;
+	align-items: center !important;
+	align-self: center;
+	flex: 0 0 auto;
+	height: 28px !important;
+	margin: 0 0 0 2px !important;
+	padding: 0 !important;
+}
+
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__morebtn {
+	display: inline-flex !important;
+	align-items: center !important;
+	gap: 5px;
+	height: 28px !important;
+	padding: 0 9px 0 10px !important;
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-r-sm, 8px);
+	background: transparent;
+	color: var(--wy-text-2);
+	font-family: inherit;
+	font-size: var(--wy-fs-md, 12.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	line-height: 1 !important;
+	cursor: pointer;
+	transition: background var(--wy-dur-2, 160ms) ease, border-color var(--wy-dur-2, 160ms) ease, color var(--wy-dur-2, 160ms) ease;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__morebtn:hover,
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__morebtn[aria-expanded="true"] {
+	background: var(--wy-hover-bg);
+	border-color: var(--wy-a, var(--wy-accent));
+	color: var(--wy-text);
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__morebtn:focus-visible {
+	outline: 2px solid var(--wy-accent);
+	outline-offset: 1px;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__morecount {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-a-soft, var(--wy-badge-bg));
+	color: var(--wy-a, var(--wy-accent));
+	font-size: var(--wy-fs-xs, 10.5px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1;
+}
+
+/* 小箭头：纯 CSS 画，省一次图标请求；展开时翻上去 */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__chev {
+	width: 6px;
+	height: 6px;
+	flex: none;
+	border-right: 1.5px solid currentColor;
+	border-bottom: 1.5px solid currentColor;
+	transform: translateY(-2px) rotate(45deg);
+	transition: transform var(--wy-dur-2, 160ms) ease;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__morebtn[aria-expanded="true"] .wy-sub__chev,
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__trigger[aria-expanded="true"] .wy-sub__chev {
+	transform: translateY(1px) rotate(-135deg);
+}
+
+/*
+ * 下拉本体。
+ *
+ * 右对齐（right: 0）而不是左对齐：「更多」按钮通常已经靠右，往左展开才不会被视口切掉。
+ */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__pop {
+	position: absolute;
+	top: calc(100% + 8px);
+	right: 0;
+	z-index: 20;
+	width: max-content;
+	min-width: 220px;
+	max-width: min(320px, 78vw);
+	padding: 6px;
+	border: 1px solid var(--wy-card-line);
+	border-radius: var(--wy-r-lg, 12px);
+	background: var(--wy-card-bg);
+	box-shadow: var(--wy-sh-pop, 0 10px 28px rgba(0, 0, 0, .14), 0 1px 2px rgba(0, 0, 0, .06));
+	opacity: 0;
+	visibility: hidden;
+	transform: translateY(-6px) scale(.985);
+	transform-origin: top right;
+	/* 关闭时先播完动画再收起（visibility 延迟 = 动画时长）。
+	 * 延迟值必须与上面 opacity / transform 的时长同档，否则浮层会在淡出播完前提前消失。
+	 * 这里原本是 .14s，而 .is-open 那条是 dur-2 —— 同一个浮层开与关两个节奏，已归到同一档。 */
+	transition: opacity var(--wy-dur-2, 160ms) ease, transform var(--wy-dur-2, 160ms) ease, visibility 0s linear var(--wy-dur-2, 160ms);
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__pop.is-open {
+	opacity: 1;
+	visibility: visible;
+	transform: none;
+	transition: opacity var(--wy-dur-2, 160ms) ease, transform var(--wy-dur-2, 160ms) ease, visibility 0s;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__pophead {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 6px 10px 8px;
+	border-bottom: 1px solid var(--wy-sb-line);
+	margin-bottom: 4px;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__poptitle {
+	font-size: var(--wy-fs-md, 12.5px);
+	font-weight: var(--wy-fw-semibold, 600);
+	color: var(--wy-text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__pophint {
+	flex: none;
+	font-size: var(--wy-fs-sm, 11.5px);
+	color: var(--wy-text-3);
+	white-space: nowrap;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__poplist {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	max-height: min(58vh, 400px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+/* 浮层里改成整行条目 —— 胶囊竖排会显得松散，也不利于扫读 */
+body.wy-sidebar-active #wpadminbar .quicklinks #wp-admin-bar-wanyesea-ui-subnav .wy-sub__poplist .wy-sub__item {
+	display: flex !important;
+	align-items: center !important;
+	max-width: none;
+	height: auto !important;
+	min-height: 0 !important;
+	max-height: none !important;
+	padding: 8px 10px !important;
+	border-radius: var(--wy-r-sm, 8px);
+	font-size: var(--wy-fs-md, 12.5px) !important;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* ------------------------------------------------------------------ 顶栏二级菜单 · 移动端按钮 */
+
+/*
+ * 桌面不显示，≤782px 才出现（显示规则在下面的媒体查询里，写在基础规则之后才能生效）。
+ * 按钮占据顶栏第一行的一个位置，高度与顶栏齐平，触摸目标 46px。
+ */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__trigger {
+	display: none;
+}
+
+/* 汉堡图标：一条主线 + 上下两条投影，比引 dashicons 轻 */
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__ticon {
+	width: 14px;
+	height: 2px;
+	flex: none;
+	border-radius: 1px;
+	background: currentColor;
+	box-shadow: 0 -5px 0 currentColor, 0 5px 0 currentColor;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__tname {
+	display: none;
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-semibold, 600);
+	color: var(--wy-text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__tlabel {
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-text-3);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 36vw;
+}
+
+body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__tcount {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-a-soft, var(--wy-badge-bg));
+	color: var(--wy-a, var(--wy-accent));
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1;
+}
+
+@media screen and (max-width: 782px) {
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: 7px;
+		width: 100%;
+		height: 40px;
+		max-width: none;
+		margin: 8px 0;
+		padding: 0 12px;
+		border: 1px solid var(--wy-card-line);
+		border-radius: var(--wy-r-md, 10px);
+		background: var(--wy-card-bg);
+		color: var(--wy-text-2);
+		font-family: inherit;
+		font-size: var(--wy-fs-base, 13px);
+		line-height: 1;
+		cursor: pointer;
+		transition: background var(--wy-dur-1, 120ms) ease, color var(--wy-dur-1, 120ms) ease, border-color var(--wy-dur-1, 120ms) ease;
+	}
+
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__trigger:hover,
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__trigger[aria-expanded="true"] {
+		background: var(--wy-hover-bg);
+		border-color: var(--wy-a, var(--wy-accent));
+		color: var(--wy-text);
+	}
+
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__trigger:focus-visible {
+		outline: 2px solid var(--wy-accent);
+		outline-offset: -3px;
+	}
+
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__chev {
+		margin-left: auto;
+	}
+}
+
+/* 窄屏只留「☰ 二级菜单」；宽一点再补上板块名，避免第一行挤爆。
+ * 断点统一到 600（原为 560）—— 600 是 WP 后台在 782 与 960 之外的
+ * 第三个既有口径，不必自创一个。 */
+@media screen and (min-width: 600px) and (max-width: 782px) {
+	body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-subnav .wy-sub__tname {
+		display: block;
+		max-width: 26vw;
+	}
+}
+
+/* ------------------------------------------------------------------ 顶栏二级菜单 · 移动端浮层 */
+
+/*
+ * 底部抽屉：拇指自然落点，比顶部下拉顺手。
+ *
+ * 它挂在 #wpadminbar 内部（跟着顶栏一起渲染销毁），但 position: fixed 相对视口定位，
+ * 不受顶栏那 46px 高度约束。#wpadminbar 没有 transform / filter，所以也不会裁剪它。
+ */
+.wy-subsheet {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	visibility: hidden;
+	font-size: var(--wy-fs-base, 13px);
+	line-height: 1.5;
+	color: var(--wy-text);
+	text-align: left;
+}
+
+.wy-subsheet.is-open {
+	visibility: visible;
+}
+
+/* 浮层打开时锁住背景滚动，否则滑列表会带着整个后台一起动 */
+body.wy-subsheet-open {
+	overflow: hidden;
+}
+
+.wy-subsheet__scrim {
+	position: absolute;
+	inset: 0;
+	background: rgba(0, 0, 0, .45);
+	opacity: 0;
+	transition: opacity var(--wy-dur-3, 220ms) ease;
+}
+
+.wy-subsheet.is-open .wy-subsheet__scrim {
+	opacity: 1;
+}
+
+.wy-subsheet__panel {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	flex-direction: column;
+	max-height: 72vh;
+	border-radius: var(--wy-r-2xl, 16px) var(--wy-r-2xl, 16px) 0 0;
+	background: var(--wy-card-bg);
+	box-shadow: var(--wy-sh-sheet, 0 -10px 36px rgba(0, 0, 0, .22));
+	transform: translateY(100%);
+	/* 曲线与 --wy-ease-out 逐字相同（cubic-bezier(.32,.72,0,1)），所以这处是零变化的令牌化 */
+	transition: transform var(--wy-dur-3, 220ms) var(--wy-ease-out, cubic-bezier(.32, .72, 0, 1));
+}
+
+.wy-subsheet.is-open .wy-subsheet__panel {
+	transform: none;
+}
+
+.wy-subsheet__head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 14px 16px 12px;
+	border-bottom: 1px solid var(--wy-sb-line);
+}
+
+.wy-subsheet__tile {
+	width: 30px;
+	height: 30px;
+	flex: none;
+	display: grid;
+	place-items: center;
+	border-radius: var(--wy-r-sm, 8px);
+	background: var(--wy-a-soft, var(--wy-badge-bg));
+	border: 1px solid var(--wy-a-line, var(--wy-card-line));
+	color: var(--wy-a, var(--wy-accent));
+	overflow: hidden;
+}
+
+.wy-subsheet__tile .dashicons {
+	font-size: 16px;
+	width: 16px;
+	height: 16px;
+	line-height: 16px;
+}
+
+.wy-subsheet__tile img {
+	width: 16px;
+	height: 16px;
+	object-fit: contain;
+	display: block;
+}
+
+.wy-subsheet__meta {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.wy-subsheet__group {
+	font-size: var(--wy-fs-sm, 11.5px);
+	font-weight: var(--wy-fw-medium, 500);
+	color: var(--wy-text-3);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.wy-subsheet__title {
+	font-size: var(--wy-fs-lg, 14px);
+	font-weight: var(--wy-fw-semibold, 600);
+	color: var(--wy-text);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.wy-subsheet__count {
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-text-3);
+}
+
+.wy-subsheet__close {
+	width: 34px;
+	height: 34px;
+	flex: none;
+	display: grid;
+	place-items: center;
+	border: 0;
+	/* 小按钮归 --wy-r-sm（8px）；原值 9px 不在尺度上 */
+	border-radius: var(--wy-r-sm, 8px);
+	background: transparent;
+	color: var(--wy-text-2);
+	cursor: pointer;
+	transition: background var(--wy-dur-1, 120ms) ease, color var(--wy-dur-1, 120ms) ease;
+}
+
+.wy-subsheet__close:hover {
+	background: var(--wy-hover-bg);
+	color: var(--wy-text);
+}
+
+.wy-subsheet__close span {
+	position: relative;
+	display: block;
+	width: 13px;
+	height: 13px;
+}
+
+.wy-subsheet__close span::before,
+.wy-subsheet__close span::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 0;
+	width: 100%;
+	height: 1.6px;
+	margin-top: -.8px;
+	border-radius: 1px;
+	background: currentColor;
+}
+
+.wy-subsheet__close span::before {
+	transform: rotate(45deg);
+}
+
+.wy-subsheet__close span::after {
+	transform: rotate(-45deg);
+}
+
+.wy-subsheet__list {
+	flex: 1 1 auto;
+	margin: 0;
+	padding: 8px;
+	list-style: none;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+}
+
+.wy-subsheet__item {
+	display: flex;
+	align-items: center;
+	gap: 11px;
+	padding: 10px 12px;
+	border-radius: var(--wy-r-md, 10px);
+	color: var(--wy-text-2);
+	text-decoration: none;
+	transition: background var(--wy-dur-1, 120ms) ease, color var(--wy-dur-1, 120ms) ease;
+}
+
+.wy-subsheet__item:hover,
+.wy-subsheet__item:focus-visible {
+	background: var(--wy-hover-bg);
+	color: var(--wy-text);
+}
+
+.wy-subsheet__item.is-active {
+	background: var(--wy-a-soft, var(--wy-card-bg-hover));
+	color: var(--wy-text);
+}
+
+.wy-subsheet__mark {
+	width: 30px;
+	height: 30px;
+	flex: none;
+	display: grid;
+	place-items: center;
+	/* 字母标（品牌/首字母方块）归 --wy-r-md；原值 9px 不在尺度上 */
+	border-radius: var(--wy-r-md, 10px);
+	background: var(--wy-badge-bg);
+	color: var(--wy-text-2);
+	font-size: var(--wy-fs-base, 13px);
+	font-weight: var(--wy-fw-semibold, 600);
+	line-height: 1;
+}
+
+.wy-subsheet__item.is-active .wy-subsheet__mark {
+	background: var(--wy-a-soft, var(--wy-badge-bg));
+	color: var(--wy-a, var(--wy-accent));
+}
+
+.wy-subsheet__text {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.wy-subsheet__name {
+	font-size: var(--wy-fs-lg, 14px);
+	font-weight: var(--wy-fw-medium, 500);
+	color: inherit;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.wy-subsheet__desc {
+	font-size: var(--wy-fs-md, 12.5px);
+	color: var(--wy-text-3);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* 图形同上，统一到 states.css 的 .wy-ico--chev 兼容名单。
+ * 原先这里比其它两处大了 1px（7px vs 6px），属于无意差异，一并收敛。 */
+.wy-subsheet__go {
+	flex: none;
+}
+
+/* ------------------------------------------------------------------ 减少动效偏好 */
+
+@media (prefers-reduced-motion: reduce) {
+	#wy-sidebar,
+	#wp-admin-bar-wanyesea-ui-subnav,
+	.wy-sb__card,
+	.wy-sb__go,
+	.wy-sb__gchev,
+	.wy-sb__scrim {
+		transition: none !important;
+		animation: none !important;
+	}
+
+	html.wy-subnav-ready.wy-has-subnav,
+	html.wy-subnav-ready.wy-has-subnav body.wy-sidebar-active #wpadminbar {
+		transition: none !important;
+	}
+
+	.wy-subsheet__panel,
+	.wy-subsheet__scrim,
+	.wy-sub__pop,
+	.wy-sub__chev {
+		transition: none !important;
+	}
+}

@@ -1,0 +1,902 @@
+/*
+ * WanYesea-UI · 前台组件层（front）
+ * =====================================================================
+ * 句柄：`wanyesea-ui-front`，由 wanyesea_ui_front_enqueue() 入队。
+ * 依赖：wanyesea-ui-front-tokens。
+ * 位置：各插件 base.css **之前**，但靠特异性取胜（见下）。
+ *
+ * 这一层做什么
+ * ---------------------------------------------------------------------
+ * 各插件的 base.css 已经能保证「不散架」——它有垫片、有工具类、有基本盒模型。
+ * 但它只有一份：四家各抄一遍，改一次要改四处，且不可能各自演进。
+ * 本层是**同一批组件的正式实现**：
+ *
+ *   - 取值全部走 --wy-f-* 令牌（改一处，四家前台一起变）
+ *   - 几何走 4pt 栅格与六级圆角，不再各家 8/10/12px 混排
+ *   - 状态成体系：hover / active / focus-visible / disabled / loading
+ *   - 卡片、按钮、徽章、表单、表格、空态、通知条、模态各一套
+ *
+ * 为什么必然压过 base.css
+ * ---------------------------------------------------------------------
+ *   本层   body.wanyesea-fallback.wanyesea-ui-front .but   → (0,3,1)
+ *   base   body.wanyesea-fallback              .but        → (0,2,1)
+ * 高一档，且本层排在 base 之后。两层都不用 !important。
+ *
+ * 例外只有 `.hide`：base.css 里它带 !important（子比的 .hide 就是
+ * display:none!important，模板靠它做首帧隐藏，不能输给任何常态规则）。
+ * 这里必须同样带 !important，否则本层反而压不住 —— 但取值相同，无副作用。
+ * =====================================================================
+ */
+
+/* =====================================================================
+ * 1. 版心与容器
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .container {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: var(--wy-f-max-width);
+	margin: 0 auto;
+	padding: 0 var(--wy-f-s-4);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .content-wrap,
+body.wanyesea-fallback.wanyesea-ui-front .content-layout {
+	display: block;
+	float: none;
+	width: 100%;
+}
+
+/* =====================================================================
+ * 2. 卡片 / 盒子
+ *
+ * 比 base 多三件事：圆角与描边走令牌、悬停有 1px 抬升、相邻卡片不留双倍间距。
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .zib-widget {
+	position: relative;
+	box-sizing: border-box;
+	margin-bottom: var(--wy-f-s-4);
+	background: var(--wy-f-surface);
+	border: 1px solid var(--wy-f-border);
+	border-radius: var(--wy-f-r-xl);
+	transition: box-shadow var(--wy-f-dur-2) var(--wy-f-ease),
+		border-color var(--wy-f-dur-2) var(--wy-f-ease);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .box-body {
+	box-sizing: border-box;
+	padding: var(--wy-f-s-4);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .theme-box {
+	box-sizing: border-box;
+	padding: var(--wy-f-s-4);
+	background: var(--wy-f-surface);
+	border: 1px solid var(--wy-f-border);
+	border-radius: var(--wy-f-r-xl);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .muted-box {
+	background: var(--wy-f-sunken);
+	border-radius: var(--wy-f-r-lg);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .main-bg {
+	background: var(--wy-f-surface);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .main-shadow {
+	box-shadow: var(--wy-f-sh-2);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .radius,
+body.wanyesea-fallback.wanyesea-ui-front .radius8 {
+	border-radius: var(--wy-f-r-lg);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .title-h-left {
+	display: flex;
+	align-items: center;
+	gap: var(--wy-f-s-2);
+	margin: 0 0 var(--wy-f-s-3);
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.5;
+	color: var(--wy-f-text);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .title-h-left::before {
+	content: '';
+	flex: 0 0 auto;
+	width: 4px;
+	height: 16px;
+	border-radius: 2px;
+	background: var(--wy-f-accent);
+}
+
+/* =====================================================================
+ * 3. 按钮
+ *
+ * 子比口径：`.but` = 基础外观，`.jb-*` = 实心色，`.hollow` = 透明底。
+ * 本层把几何补齐到与卡片同一套圆角刻度，并补上按下与键盘焦点。
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .but {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	box-sizing: border-box;
+	min-height: 38px;
+	padding: var(--wy-f-s-2) var(--wy-f-s-4);
+	font-family: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.5;
+	color: var(--wy-f-text);
+	text-align: center;
+	text-decoration: none;
+	background: var(--wy-f-surface);
+	border: 1px solid var(--wy-f-border-strong);
+	border-radius: var(--wy-f-r-lg);
+	cursor: pointer;
+	white-space: nowrap;
+	transition: background-color var(--wy-f-dur-1) var(--wy-f-ease),
+		border-color var(--wy-f-dur-1) var(--wy-f-ease),
+		box-shadow var(--wy-f-dur-1) var(--wy-f-ease),
+		transform var(--wy-f-dur-1) var(--wy-f-ease);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but:hover {
+	background: var(--wy-f-surface-alt);
+	border-color: var(--wy-f-accent);
+	color: var(--wy-f-accent);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but:active {
+	transform: translateY(1px);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but:focus-visible {
+	outline: none;
+	border-color: var(--wy-f-accent);
+	box-shadow: var(--wy-f-ring);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but:disabled,
+body.wanyesea-fallback.wanyesea-ui-front .but.disabled,
+body.wanyesea-fallback.wanyesea-ui-front .but[disabled] {
+	opacity: .5;
+	cursor: not-allowed;
+	transform: none;
+}
+
+/* 加载态：文案前挂一枚转圈，宽度不跳（转圈占位写死） */
+body.wanyesea-fallback.wanyesea-ui-front .but.is-loading {
+	position: relative;
+	color: transparent !important;
+	pointer-events: none;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.is-loading::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 14px;
+	height: 14px;
+	margin: -7px 0 0 -7px;
+	border: 2px solid currentColor;
+	border-top-color: transparent;
+	border-radius: 50%;
+	color: var(--wy-f-text);
+	animation: wy-f-spin .6s linear infinite;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-blue,
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-red,
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-green,
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-yellow,
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-cyan {
+	color: var(--wy-f-accent-ink);
+	border-color: transparent;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-blue {
+	background: var(--wy-f-info);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-red {
+	background: var(--wy-f-err);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-green {
+	background: var(--wy-f-ok);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-yellow {
+	background: var(--wy-f-warn);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-cyan {
+	background: var(--wy-f-info);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-blue:hover,
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-red:hover,
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-green:hover,
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-yellow:hover,
+body.wanyesea-fallback.wanyesea-ui-front .but.jb-cyan:hover {
+	color: var(--wy-f-accent-ink);
+	filter: brightness(1.08);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.hollow {
+	color: var(--wy-f-text);
+	background: transparent;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.hollow:hover {
+	color: var(--wy-f-accent);
+	background: var(--wy-f-accent-soft);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.btn-sm,
+body.wanyesea-fallback.wanyesea-ui-front .but.btn-small {
+	min-height: 32px;
+	padding: var(--wy-f-s-1) var(--wy-f-s-3);
+	font-size: 13px;
+	border-radius: var(--wy-f-r-md);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but.btn-block {
+	display: flex;
+	width: 100%;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .but-average {
+	min-height: 34px;
+	padding: var(--wy-f-s-1) var(--wy-f-s-3);
+	font-size: 13px;
+}
+
+@keyframes wy-f-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* =====================================================================
+ * 4. 文本与语义色
+ *
+ * 顺序要紧：`.c-*` 必须排在 `.but` 之后 —— 两者特异性同为 (0,3,1)，
+ * 模板里 `class="but c-red"` 要的正是「浅底 + 红字」。
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .c-blue {
+	color: var(--wy-f-info);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .c-red {
+	color: var(--wy-f-err);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .c-green {
+	color: var(--wy-f-ok);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .c-yellow {
+	color: var(--wy-f-warn);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .c-gray {
+	color: var(--wy-f-text-2);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .muted-2-color {
+	color: var(--wy-f-text-2);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .muted-3-color {
+	color: var(--wy-f-text-3);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .muted-4-color {
+	color: var(--wy-f-text-3);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front a.muted-2-color:hover,
+body.wanyesea-fallback.wanyesea-ui-front a.muted-3-color:hover {
+	color: var(--wy-f-accent);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .opacity8 {
+	opacity: .8;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .font-bold {
+	font-weight: 700;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .text-ellipsis {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .text-center {
+	text-align: center;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .text-left {
+	text-align: left;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .text-right {
+	text-align: right;
+}
+
+/* =====================================================================
+ * 5. 布局工具类
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .hide {
+	display: none !important;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .flex {
+	display: flex;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .flex.ac,
+body.wanyesea-fallback.wanyesea-ui-front .ac {
+	align-items: center;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .jc {
+	justify-content: center;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .jsb {
+	justify-content: space-between;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .flex-wrap {
+	flex-wrap: wrap;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .flex1 {
+	flex: 1 1 0%;
+	min-width: 0;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .min-width-0 {
+	min-width: 0;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .relative {
+	position: relative;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .absolute {
+	position: absolute;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .fixed {
+	position: fixed;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .abs-center {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .inline-block {
+	display: inline-block;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front img {
+	max-width: 100%;
+	height: auto;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .no-imgbox {
+	display: block;
+	width: 100%;
+	background: var(--wy-f-sunken-2);
+	object-fit: cover;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .fit-cover {
+	object-fit: cover;
+}
+
+/* =====================================================================
+ * 6. 徽章 / 标签
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .badge {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wy-f-s-1);
+	padding: 2px 10px;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.7;
+	color: var(--wy-f-text-2);
+	background: var(--wy-f-sunken);
+	border: 1px solid transparent;
+	border-radius: var(--wy-f-r-full);
+	white-space: nowrap;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .badge--ok {
+	color: var(--wy-f-ok);
+	background: var(--wy-f-ok-soft);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .badge--warn {
+	color: var(--wy-f-warn);
+	background: var(--wy-f-warn-soft);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .badge--bad,
+body.wanyesea-fallback.wanyesea-ui-front .badge--danger {
+	color: var(--wy-f-err);
+	background: var(--wy-f-err-soft);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .badge--ghost {
+	color: var(--wy-f-text-2);
+	background: transparent;
+	border-color: var(--wy-f-border);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .badge--on-dark {
+	color: #fff;
+	background: rgba(255, 255, 255, .2);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .tag {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wy-f-s-1);
+	padding: 2px 12px;
+	font-size: 13px;
+	line-height: 1.7;
+	color: var(--wy-f-text-2);
+	text-decoration: none;
+	background: var(--wy-f-sunken);
+	border: 1px solid transparent;
+	border-radius: var(--wy-f-r-full);
+	white-space: nowrap;
+	transition: color var(--wy-f-dur-1) var(--wy-f-ease),
+		border-color var(--wy-f-dur-1) var(--wy-f-ease);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front a.tag:hover,
+body.wanyesea-fallback.wanyesea-ui-front .tag.is-active {
+	color: var(--wy-f-accent);
+	border-color: var(--wy-f-accent);
+}
+
+/* =====================================================================
+ * 7. 表单控件
+ *
+ * `input:focus` 的选择器写得比 base 具体：默认主题给表单控件有
+ * `.wp-block-search__input` 一类 (0,1,0) 规则，本层要压得住。
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .form-control,
+body.wanyesea-fallback.wanyesea-ui-front .form-select,
+body.wanyesea-fallback.wanyesea-ui-front input[type="text"],
+body.wanyesea-fallback.wanyesea-ui-front input[type="number"],
+body.wanyesea-fallback.wanyesea-ui-front input[type="search"],
+body.wanyesea-fallback.wanyesea-ui-front input[type="url"],
+body.wanyesea-fallback.wanyesea-ui-front input[type="tel"],
+body.wanyesea-fallback.wanyesea-ui-front input[type="password"],
+body.wanyesea-fallback.wanyesea-ui-front select,
+body.wanyesea-fallback.wanyesea-ui-front textarea {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	min-height: 40px;
+	padding: var(--wy-f-s-2) var(--wy-f-s-3);
+	font-family: inherit;
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--wy-f-text);
+	background: var(--wy-f-surface);
+	border: 1px solid var(--wy-f-border-strong);
+	border-radius: var(--wy-f-r-lg);
+	transition: border-color var(--wy-f-dur-1) var(--wy-f-ease),
+		box-shadow var(--wy-f-dur-1) var(--wy-f-ease);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .form-control::placeholder,
+body.wanyesea-fallback.wanyesea-ui-front input::placeholder,
+body.wanyesea-fallback.wanyesea-ui-front textarea::placeholder {
+	color: var(--wy-f-text-3);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .form-control:focus,
+body.wanyesea-fallback.wanyesea-ui-front .form-select:focus,
+body.wanyesea-fallback.wanyesea-ui-front input:focus,
+body.wanyesea-fallback.wanyesea-ui-front select:focus,
+body.wanyesea-fallback.wanyesea-ui-front textarea:focus {
+	outline: none;
+	border-color: var(--wy-f-accent);
+	box-shadow: var(--wy-f-ring);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .form-select,
+body.wanyesea-fallback.wanyesea-ui-front select {
+	width: auto;
+	min-width: 130px;
+	cursor: pointer;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front input[type="checkbox"],
+body.wanyesea-fallback.wanyesea-ui-front input[type="radio"] {
+	width: auto;
+	min-height: 0;
+	accent-color: var(--wy-f-accent);
+}
+
+/* =====================================================================
+ * 8. 表格
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front table {
+	border-collapse: collapse;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content table,
+body.wanyesea-fallback.wanyesea-ui-front .wyl-table,
+body.wanyesea-fallback.wanyesea-ui-front .wyse-table {
+	width: 100%;
+	border: 1px solid var(--wy-f-border);
+	border-radius: var(--wy-f-r-lg);
+	overflow: hidden;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content th,
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content td {
+	padding: var(--wy-f-s-2) var(--wy-f-s-3);
+	border: 1px solid var(--wy-f-border);
+	text-align: left;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content th {
+	background: var(--wy-f-sunken);
+	font-weight: 600;
+}
+
+/* =====================================================================
+ * 9. 空态与提示条
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .notice {
+	box-sizing: border-box;
+	padding: var(--wy-f-s-3) var(--wy-f-s-4);
+	color: var(--wy-f-text);
+	background: var(--wy-f-info-soft);
+	border: 1px solid var(--wy-f-border);
+	border-left: 4px solid var(--wy-f-info);
+	border-radius: var(--wy-f-r-lg);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .notice-success {
+	background: var(--wy-f-ok-soft);
+	border-left-color: var(--wy-f-ok);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .notice-warning {
+	background: var(--wy-f-warn-soft);
+	border-left-color: var(--wy-f-warn);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .notice-error {
+	background: var(--wy-f-err-soft);
+	border-left-color: var(--wy-f-err);
+}
+
+/* 空态：模板里是 `.text-center.padding-40.muted-2-color` 这类组合 */
+body.wanyesea-fallback.wanyesea-ui-front .padding-40 {
+	padding: var(--wy-f-s-8) var(--wy-f-s-4);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .padding-30 {
+	padding: var(--wy-f-s-6) var(--wy-f-s-4);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .padding-lg {
+	padding: var(--wy-f-s-6);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .padding-20 {
+	padding: var(--wy-f-s-5);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .padding-10 {
+	padding: var(--wy-f-s-2);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .pt16 {
+	padding-top: var(--wy-f-s-4);
+}
+
+/* =====================================================================
+ * 10. 间距与字号工具类（与 base 同集合，取值走栅格）
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .mb0 {
+	margin-bottom: 0;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mb4 {
+	margin-bottom: var(--wy-f-s-1);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mb6 {
+	margin-bottom: 6px;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mb10 {
+	margin-bottom: var(--wy-f-s-3);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mb12 {
+	margin-bottom: var(--wy-f-s-3);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mb20 {
+	margin-bottom: var(--wy-f-s-5);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mt3 {
+	margin-top: 3px;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mt4 {
+	margin-top: var(--wy-f-s-1);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mt6 {
+	margin-top: 6px;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mt8 {
+	margin-top: var(--wy-f-s-2);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mt10 {
+	margin-top: var(--wy-f-s-3);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mt12 {
+	margin-top: var(--wy-f-s-3);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mt15 {
+	margin-top: var(--wy-f-s-4);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mt16 {
+	margin-top: var(--wy-f-s-4);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mt20 {
+	margin-top: var(--wy-f-s-5);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .ml3 {
+	margin-left: 3px;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .ml6 {
+	margin-left: 6px;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .ml10 {
+	margin-left: var(--wy-f-s-3);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mr3 {
+	margin-right: 3px;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mr4 {
+	margin-right: var(--wy-f-s-1);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mr6 {
+	margin-right: 6px;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .mr10 {
+	margin-right: var(--wy-f-s-3);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .em09 {
+	font-size: .9em;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .em12 {
+	font-size: 1.2em;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .em14 {
+	font-size: 1.4em;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .em16 {
+	font-size: 1.6em;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .em18 {
+	font-size: 1.8em;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .em3x {
+	font-size: 3em;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .px13 {
+	font-size: 13px;
+}
+
+/* =====================================================================
+ * 11. 正文排版
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content,
+body.wanyesea-fallback.wanyesea-ui-front .entry-content,
+body.wanyesea-fallback.wanyesea-ui-front .article-content {
+	font-size: 15px;
+	line-height: 1.75;
+	color: var(--wy-f-text);
+	word-break: break-word;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content > *:first-child,
+body.wanyesea-fallback.wanyesea-ui-front .entry-content > *:first-child {
+	margin-top: 0;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content > *:last-child,
+body.wanyesea-fallback.wanyesea-ui-front .entry-content > *:last-child {
+	margin-bottom: 0;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content img,
+body.wanyesea-fallback.wanyesea-ui-front .entry-content img {
+	max-width: 100%;
+	height: auto;
+	border-radius: var(--wy-f-r-lg);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content ul,
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content ol {
+	margin: 0 0 1em;
+	padding-left: 1.6em;
+	list-style: revert;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content blockquote {
+	margin: 1em 0;
+	padding: var(--wy-f-s-2) var(--wy-f-s-4);
+	color: var(--wy-f-text-2);
+	background: var(--wy-f-sunken);
+	border-left: 4px solid var(--wy-f-border-strong);
+	border-radius: 0 var(--wy-f-r-lg) var(--wy-f-r-lg) 0;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .wp-posts-content pre {
+	overflow: auto;
+	padding: var(--wy-f-s-3);
+	background: var(--wy-f-sunken-2);
+	border-radius: var(--wy-f-r-lg);
+}
+
+/* =====================================================================
+ * 12. 模态框外壳（模板用 Bootstrap 的 .modal 结构）
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front .modal {
+	position: fixed;
+	inset: 0;
+	z-index: 1050;
+	display: none;
+	overflow-x: hidden;
+	overflow-y: auto;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .modal.show,
+body.wanyesea-fallback.wanyesea-ui-front .modal.in {
+	display: block;
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .modal-dialog {
+	box-sizing: border-box;
+	width: auto;
+	max-width: 560px;
+	margin: 64px auto;
+	padding: 0 var(--wy-f-s-4);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .modal-content {
+	background: var(--wy-f-surface);
+	border: 1px solid var(--wy-f-border);
+	border-radius: var(--wy-f-r-xl);
+	box-shadow: var(--wy-f-sh-pop);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .modal-header,
+body.wanyesea-fallback.wanyesea-ui-front .modal-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--wy-f-s-3);
+	padding: var(--wy-f-s-3) var(--wy-f-s-4);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .modal-header {
+	border-bottom: 1px solid var(--wy-f-border);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .modal-footer {
+	border-top: 1px solid var(--wy-f-border);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .modal-body {
+	padding: var(--wy-f-s-4);
+}
+
+body.wanyesea-fallback.wanyesea-ui-front .modal-buts {
+	display: flex;
+	gap: var(--wy-f-s-2);
+	justify-content: flex-end;
+}
+
+/* =====================================================================
+ * 13. 键盘焦点
+ *
+ * 只在键盘操作时出现，鼠标点击不打扰。默认主题给的是一圈浏览器默认 outline，
+ * 各插件自己的 :focus-visible 只在它们的作用域里生效 —— 这里兜住剩下的。
+ * ===================================================================== */
+body.wanyesea-fallback.wanyesea-ui-front a:focus-visible,
+body.wanyesea-fallback.wanyesea-ui-front button:focus-visible,
+body.wanyesea-fallback.wanyesea-ui-front [tabindex]:focus-visible {
+	outline: none;
+	box-shadow: var(--wy-f-ring);
+	border-radius: var(--wy-f-r-sm);
+}
+
+/* =====================================================================
+ * 14. 小屏
+ * ===================================================================== */
+@media (max-width: 782px) {
+	body.wanyesea-fallback.wanyesea-ui-front .container {
+		padding: 0 var(--wy-f-s-3);
+	}
+
+	body.wanyesea-fallback.wanyesea-ui-front .hide-sm {
+		display: none;
+	}
+
+	body.wanyesea-fallback.wanyesea-ui-front .zib-widget,
+	body.wanyesea-fallback.wanyesea-ui-front .theme-box {
+		border-radius: var(--wy-f-r-lg);
+	}
+
+	body.wanyesea-fallback.wanyesea-ui-front .box-body {
+		padding: var(--wy-f-s-3);
+	}
+
+	body.wanyesea-fallback.wanyesea-ui-front .modal-dialog {
+		margin: var(--wy-f-s-6) auto;
+	}
+}
+
+/* 尊重「减少动效」偏好：转圈保留（那是状态指示），位移与过渡去掉 */
+@media (prefers-reduced-motion: reduce) {
+	body.wanyesea-fallback.wanyesea-ui-front .but {
+		transition: none;
+	}
+
+	body.wanyesea-fallback.wanyesea-ui-front .but:active {
+		transform: none;
+	}
+}
