@@ -450,7 +450,6 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
  * 描边（次要）与实心强调色（主要），通知里出现的按钮基本就这两种。
  */
 .wy-msg__body .notice .button,
-.wy-msg__body .notice button:not(.notice-dismiss),
 .wy-msg__body .updated .button,
 .wy-msg__body .error .button,
 .wy-msg__body .update-nag .button {
@@ -459,10 +458,10 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 	justify-content: center;
 	box-sizing: border-box;
 	height: auto;
-	min-height: 26px;
+	min-height: 30px;
 	max-width: 100%;
-	margin: 0;
-	padding: 3px 10px;
+	margin: 0 6px 4px 0;
+	padding: 4px 10px;
 	border: 1px solid var(--wy-c-border-strong);
 	border-radius: var(--wy-r-sm, 8px);
 	background: var(--wy-c-surface);
@@ -482,16 +481,19 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 	            transform var(--wy-dur-1, 120ms) var(--wy-ease, ease);
 }
 
-.wy-msg__body .notice .button:hover,
-.wy-msg__body .notice button:not(.notice-dismiss):hover,
-.wy-msg__body .updated .button:hover {
+.wy-msg__body .notice .button:not(.button-primary):hover,
+.wy-msg__body .updated .button:not(.button-primary):hover,
+.wy-msg__body .error .button:not(.button-primary):hover,
+.wy-msg__body .update-nag .button:not(.button-primary):hover {
 	border-color: var(--wy-accent);
 	background: var(--wy-c-state-hover);
-	color: var(--wy-c-text);
+	color: var(--wy-c-text) !important;
 }
 
 .wy-msg__body .notice .button:active,
-.wy-msg__body .notice button:not(.notice-dismiss):active {
+.wy-msg__body .updated .button:active,
+.wy-msg__body .error .button:active,
+.wy-msg__body .update-nag .button:active {
 	transform: translateY(1px);
 }
 
@@ -506,7 +508,7 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 .wy-msg__body .update-nag .button-primary {
 	border-color: var(--wy-accent);
 	background: var(--wy-accent);
-	color: var(--wy-a-ink, var(--wy-c-state-ink));
+	color: var(--wy-a-ink, var(--wy-c-state-ink)) !important;
 }
 
 .wy-msg__body .notice .button-primary:hover,
@@ -515,16 +517,28 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 .wy-msg__body .update-nag .button-primary:hover {
 	border-color: var(--wy-accent);
 	background: var(--wy-accent);
-	color: var(--wy-a-ink, var(--wy-c-state-ink));
+	color: var(--wy-a-ink, var(--wy-c-state-ink)) !important;
 	filter: brightness(1.06);
 }
 
 .wy-msg__body .notice .button:focus-visible,
-.wy-msg__body .notice button:not(.notice-dismiss):focus-visible,
-.wy-msg__body .updated .button:focus-visible {
+.wy-msg__body .updated .button:focus-visible,
+.wy-msg__body .error .button:focus-visible,
+.wy-msg__body .update-nag .button:focus-visible {
 	outline: var(--wy-ring-width, 2px) solid var(--wy-ring-color, var(--wy-accent));
 	outline-offset: var(--wy-ring-offset, 1px);
 	box-shadow: none;
+}
+
+.wy-msg__body .notice .button:disabled,
+.wy-msg__body .notice button.button:disabled,
+.wy-msg__body .updated .button:disabled,
+.wy-msg__body .error .button:disabled,
+.wy-msg__body .update-nag .button:disabled {
+	opacity: .55;
+	cursor: not-allowed;
+	filter: none;
+	transform: none;
 }
 
 .wy-msg__body .notice input[type="text"],
