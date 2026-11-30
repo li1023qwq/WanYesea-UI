@@ -69,6 +69,10 @@ $ui_srcs[$ui . '/wanyesea-ui.php'] = (string) file_get_contents($ui . '/wanyesea
 $ui_defs = collect_defs($ui_srcs);
 
 assert_true(isset($ui_defs['wanyesea_ui_admin_enqueue']), 'UI 暴露了后台资源入口 wanyesea_ui_admin_enqueue');
+assert_true(isset($ui_defs['wanyesea_ui_backup_create']), 'UI 提供配置备份入口');
+assert_true(isset($ui_defs['wanyesea_ui_export_options']), 'UI 提供配置导出入口');
+assert_true(isset($ui_defs['wanyesea_ui_changelog_html']), 'UI 提供安全的更新日志渲染入口');
+assert_true(isset($ui_defs['wanyesea_ui_settings_pages']), 'UI 提供拆分设置子菜单定义');
 
 // 消费方插件。
 $consumers = array(
@@ -148,6 +152,78 @@ assert_true(
 assert_true(
     false !== strpos($card_js, 'bindInvalidFocus(this)'),
     '每个 .wy-adm 都绑上了 invalid 捕获'
+);
+
+$maintenance_path = $ui . '/includes/maintenance.php';
+$maintenance      = is_file($maintenance_path) ? (string) file_get_contents($maintenance_path) : '';
+assert_true(
+    false !== strpos($maintenance, "check_admin_referer('wanyesea_ui_backup')"),
+    '备份写操作要求有效 nonce'
+);
+assert_true(
+    false !== strpos($maintenance, "'format'      => 'wanyesea-ui-settings'")
+        && false !== strpos($maintenance, "['format'] !== 'wanyesea-ui-settings'"),
+    '导入导出使用 UI 专属格式标识'
+);
+assert_true(
+    false !== strpos($maintenance, 'update_option(wanyesea_ui_backup_option_key(), $backups, false)'),
+    '备份 option 禁用自动加载'
+);
+
+assert_true(
+    false !== strpos($maintenance, 'wanyesea_ui_is_maintenance_page()')
+        && false !== strpos($maintenance, "menu_page_url(WANYESEA_UI_MAINTENANCE_SLUG, false)"),
+    '备份操作仅在维护子菜单处理并回跳到该页面'
+);
+
+$settings_path = $ui . '/includes/settings.php';
+$settings      = is_file($settings_path) ? (string) file_get_contents($settings_path) : '';
+assert_true(
+    false !== strpos($settings, 'WANYESEA_UI_GROUPS_SLUG')
+        && false !== strpos($settings, 'WANYESEA_UI_CLASSIFICATION_SLUG')
+        && false !== strpos($settings, 'WANYESEA_UI_MAINTENANCE_SLUG')
+        && false !== strpos($settings, 'WANYESEA_UI_UPDATE_SLUG'),
+    '设置注册分组、归类、维护和更新子菜单'
+);
+assert_true(
+    false !== strpos($settings, "'general'")
+        && false !== strpos($settings, "'groups'")
+        && false !== strpos($settings, "'classification'"),
+    '拆分设置保存按页面字段处理'
+);
+assert_true(
+    false !== strpos($settings, "$out['_version']  = WANYESEA_UI_VERSION")
+        && false !== strpos($settings, 'array_key_exists(\'order\', $input) || array_key_exists(\'overrides\', $input)'),
+    '完整配置写入保留版本标记并优先于页面局部标记'
+);
+
+$updater_path = $ui . '/includes/github-updater.php';
+$updater      = is_file($updater_path) ? (string) file_get_contents($updater_path) : '';
+assert_true(
+    false !== strpos($updater, "const REPO           = 'li1023qwq/WanYesea-UI'")
+        && false !== strpos($updater, "const PACKAGE_NAME   = 'WanYesea-UI.zip'"),
+    '更新器固定仓库与工作流安装包名称'
+);
+assert_true(
+    false !== strpos($updater, "check_admin_referer('wanyesea_ui_check_github_update')")
+        && false !== strpos($updater, "current_user_can('update_plugins')"),
+    '手动更新检查要求更新权限和 nonce'
+);
+assert_true(
+    false !== strpos($updater, "/releases/latest")
+        && false === strpos($updater, 'zipball_url')
+        && false === strpos($updater, 'source.zip'),
+    '更新器仅采用正式 Release 指定资产，不回退源码压缩包'
+);
+assert_true(
+    false !== strpos($updater, "$host === 'github.com'")
+        && false !== strpos($updater, "'/releases/download/'"),
+    '更新包下载地址限定为固定 GitHub Release 路径'
+);
+assert_true(
+    false !== strpos($updater, 'private static function rate_limit_ttl')
+        && false !== strpos($updater, 'private static function set_failure($reason, $ttl = null)'),
+    '更新器会在 GitHub 限流期间缓存失败状态'
 );
 
 echo $failed === 0 ? "\nALL PASSED\n" : "\n{$failed} FAILED\n";

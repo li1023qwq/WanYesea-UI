@@ -19,6 +19,9 @@ global $wpdb;
 if (!defined('WANYESEA_UI_OPTION')) {
     define('WANYESEA_UI_OPTION', 'wanyesea_ui');
 }
+if (!defined('WANYESEA_UI_BACKUP_OPTION')) {
+    define('WANYESEA_UI_BACKUP_OPTION', WANYESEA_UI_OPTION . '_backups');
+}
 if (!defined('WANYESEA_UI_USERMETA_OFF')) {
     define('WANYESEA_UI_USERMETA_OFF', 'wanyesea_ui_sidebar_off');
 }
@@ -27,6 +30,7 @@ $options = get_option(WANYESEA_UI_OPTION, array());
 $purge   = is_array($options) && !empty($options['purge_on_uninstall']);
 
 delete_option(WANYESEA_UI_OPTION);
+delete_option(WANYESEA_UI_BACKUP_OPTION);
 
 $transient_like = $wpdb->esc_like('_transient_wanyesea_ui_') . '%';
 $wpdb->query(
@@ -37,8 +41,17 @@ $wpdb->query(
     )
 );
 
+$site_transient_like = $wpdb->esc_like('_site_transient_wanyesea_ui_') . '%';
+$wpdb->query(
+    $wpdb->prepare(
+        "DELETE FROM {$wpdb->sitemeta} WHERE meta_key LIKE %s OR meta_key LIKE %s",
+        $site_transient_like,
+        $wpdb->esc_like('_site_transient_timeout_wanyesea_ui_') . '%'
+    )
+);
+
 if ($purge) {
     delete_metadata('user', 0, WANYESEA_UI_USERMETA_OFF, '', true);
 }
 
-unset($options, $purge, $transient_like);
+unset($options, $purge, $transient_like, $site_transient_like);

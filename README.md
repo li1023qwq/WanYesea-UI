@@ -1,33 +1,91 @@
-# WanYesea-UI · 基础 UI 插件
+<div align="center">
 
-**[English](README.en.md)** · 版本 **1.8.0** · [GPLv2 或更高版本](LICENSE)
+# WanYesea-UI
 
-为 WordPress 后台提供卡片式导航和统一的管理界面，并为 WanYesea 系列插件提供可选的界面组件。不需要修改 WordPress 核心、主题或已有插件；**单独安装即可使用**。插件基于「子比主题」的管理页做了额外适配，但不强制依赖子比主题。
+**为 WordPress 后台打造卡片式导航与统一界面体验**
 
-> 本仓库独立于 [WanYesea-AI](https://github.com/li1023qwq/WanYesea-AI)；它不包含 AI 插件或其他系列插件，也不为其他仓库自动授予许可证。
+[![WordPress](https://img.shields.io/badge/WordPress-%3E%3D%205.4-21759B?logo=wordpress&logoColor=white)](https://wordpress.org/)
+[![PHP](https://img.shields.io/badge/PHP-%3E%3D%207.0-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![License](https://img.shields.io/badge/License-GPL--2.0--or--later-4CAF50)](LICENSE)
+[![GitHub release](https://img.shields.io/github/v/release/li1023qwq/WanYesea--UI?display_name=tag&sort=semver&label=Release)](https://github.com/li1023qwq/WanYesea-UI/releases)
+[![GitHub stars](https://img.shields.io/github/stars/li1023qwq/WanYesea-UI?style=flat&label=Stars)](https://github.com/li1023qwq/WanYesea-UI/stargazers)
 
-## 功能
+[English](README.en.md) · [更新记录](CHANGELOG.md) · [下载 Release](https://github.com/li1023qwq/WanYesea-UI/releases) · [反馈问题](https://github.com/li1023qwq/WanYesea-UI/issues)
 
-- 以「WanYesea 插件 / 子比主题 / 其他插件 / 系统」分组展示后台菜单，支持菜单搜索、手动归类与排序。
-- 在卡片面板中展示二级菜单；顶部工具栏展示当前板块的二级导航，屏幕较窄时折叠为浮层。
-- 将后台顶部通知集中到工具栏「消息」面板（可关闭）。
-- 跟随 WordPress 后台配色，或强制浅色 / 深色；深色模式也适配常见原生后台组件与子比主题的 CSF 设置页。
-- 提供仪表盘卡片、子插件注册接口和可选的前台组件/设计令牌层；前台层由调用方按需入队。
-- 随时从设置页或后台 URL `?wy_sidebar=off` 临时切回 WordPress 原生菜单，`?wy_sidebar=on` 恢复（只影响当前用户）。
+</div>
 
-## 安装与配置
+> [!TIP]
+> **WanYesea-UI** 可独立安装使用：无需修改 WordPress 核心、主题或已有插件。它为后台提供卡片式导航、统一管理界面和可选的公共 UI 组件；同时对「子比主题」管理页做了额外适配，但**不强制依赖**子比主题。
 
-要求：**WordPress 5.4+、PHP 7.0+**。本插件没有 Composer/npm 运行时依赖；普通后台无需安装其他 WanYesea 插件。版本下限来自插件声明，尚未在全部最低版本组合上做实机验证。
+> [!NOTE]
+> 本仓库独立于 [WanYesea-AI](https://github.com/li1023qwq/WanYesea-AI)，不包含 AI 插件或其他 WanYesea 插件，也不为其他仓库自动授予许可证。
+
+## 🧩 核心能力
+
+| 模块 | 能力 |
+| --- | --- |
+| **卡片式导航** | 按「WanYesea 插件 / 子比主题 / 其他插件 / 系统」组织后台菜单，支持搜索、手动归类与排序。 |
+| **上下文导航** | 卡片面板展示二级菜单；顶部工具栏提供当前板块的二级导航，小屏幕自动折叠。 |
+| **通知中心** | 可将后台顶部通知收纳到工具栏「消息」面板，减少页面干扰。 |
+| **主题与适配** | 跟随 WordPress 后台配色，或强制浅色 / 深色；深色模式覆盖常见原生组件与子比主题 CSF 设置页。 |
+| **插件生态** | 提供仪表盘卡片、子插件注册接口及按需入队的前台组件 / 设计令牌层。 |
+| **安全维护** | 固定 GitHub Releases 更新源；支持带格式标识的配置备份、恢复、导入与导出。 |
+
+### 后台菜单
+
+| 子菜单 | 用途 |
+| --- | --- |
+| **基础设置** | 管理侧边栏开关、主题模式、宽度、搜索、二级导航与通知中心。 |
+| **分组管理** | 调整侧边栏中分组的显示顺序。 |
+| **菜单归类** | 为后台一级菜单指定分组，或恢复自动判定。 |
+| **检查更新** | 检查固定 GitHub Releases、查看 Release 说明与插件内置更新日志。 |
+| **备份与导入** | 创建、恢复、删除配置快照，并导入 / 导出 JSON 配置。 |
+
+## 🚀 安装与配置
+
+### 环境要求
+
+| 项目 | 要求 |
+| --- | --- |
+| WordPress | 5.4 或更高版本 |
+| PHP | 7.0 或更高版本 |
+| 运行时依赖 | 无 Composer / npm 运行时依赖；无需安装其他 WanYesea 插件 |
+| 主题 | 可独立使用；子比主题为可选增强适配 |
+
+> [!IMPORTANT]
+> 上述最低版本来自插件声明，尚未在所有最低版本组合的真实站点上完成验证。
+
+### 安装步骤
 
 1. 从 [Releases](https://github.com/li1023qwq/WanYesea-UI/releases) 下载 `WanYesea-UI.zip`，在 WordPress「插件 → 安装插件 → 上传插件」安装并启用。尚未发布首版时，也可以将**本仓库目录**复制到 `wp-content/plugins/WanYesea-UI/` 后在后台启用。
-2. 打开「基础UI插件」设置页，调整启用状态、配色、侧边栏宽度、导航、通知和菜单分组。
-3. 如果当前主题并非子比主题，依然可以使用后台外壳；「子比主题」分组只在对应管理菜单出现时有内容。
+2. 打开「基础UI插件」的「基础设置 / 分组管理 / 菜单归类 / 检查更新 / 备份与导入」子菜单，分别调整外壳、菜单分组、更新日志与更新状态、备份导入。
+3. 发现新版本后，请在「插件」页使用 WordPress 原生的「现在更新」。当前更新器只接受正式 Release 中由工作流构建的 `WanYesea-UI.zip`。
+4. 如果当前主题并非子比主题，仍可使用后台外壳；「子比主题」分组只在对应管理菜单出现时有内容。
 
-**恢复原生菜单：**在任意后台 URL 后附加 `?wy_sidebar=off`（已有查询参数时用 `&wy_sidebar=off`），或者停用本插件。关闭开关不会删除站点设置；重新启用后可恢复。
+## ❓ 常见问题
 
-**卸载行为：**卸载时删除插件选项和自身缓存；用户级「关闭侧边栏」偏好默认保留，仅当选项中的 `purge_on_uninstall` 为真时清理（目前设置页没有此开关）；不会删除其他插件的数据。参见 [`uninstall.php`](uninstall.php)。
+<details>
+<summary><strong>如何临时恢复 WordPress 原生左侧菜单？</strong></summary>
 
-## 子插件接入（可选）
+在任意后台 URL 后追加 `?wy_sidebar=off`；若 URL 已有查询参数则使用 `&wy_sidebar=off`。追加 `?wy_sidebar=on` 即可恢复卡片式侧边栏。该选择仅影响当前用户。
+
+</details>
+
+<details>
+<summary><strong>为什么不能用任意 ZIP 包更新？</strong></summary>
+
+更新器仅信任固定 GitHub 仓库的正式 Release，并且只接受工作流上传的 `WanYesea-UI.zip`。草稿、预发布版本、源码压缩包及任意第三方下载地址均会被拒绝，以避免把未经验证的远程包交给 WordPress 升级器。
+
+</details>
+
+<details>
+<summary><strong>卸载后哪些数据会被删除？</strong></summary>
+
+插件选项、配置备份和自身缓存会被删除。用户级「关闭侧边栏」偏好默认保留；仅当 `purge_on_uninstall` 为真时才会清除。不会删除 WordPress、主题或其他插件的数据。详见 [`uninstall.php`](uninstall.php)。
+
+</details>
+
+## 🛠️ 开发与发布
 
 已有插件会根据后台菜单自动归类，无需修改。需要自定义卡片文案时，在管理菜单构建前登记：
 

@@ -145,7 +145,7 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 	right: 14px;
 	z-index: 99990; /* 顶栏是 99999：面板贴在它下沿，不与它抢层级 */
 	box-sizing: border-box;
-	width: 380px;
+	width: 400px;
 	max-width: calc(100vw - 20px);
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
 	font-size: var(--wy-fs-base, 13px);
@@ -282,6 +282,29 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 	padding: 12px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
+	scrollbar-width: thin;
+	scrollbar-color: var(--wy-c-border-strong) transparent;
+}
+
+/* 细滚动条：系统那根带箭头的宽滚动条贴在卡片右边，比通知本身还显眼 */
+.wy-msg__body::-webkit-scrollbar {
+	width: 8px;
+}
+
+.wy-msg__body::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.wy-msg__body::-webkit-scrollbar-thumb {
+	border: 2px solid transparent;
+	border-radius: var(--wy-r-full, 999px);
+	background: var(--wy-c-border-strong);
+	background-clip: padding-box;
+}
+
+.wy-msg__body::-webkit-scrollbar-thumb:hover {
+	background: var(--wy-c-text-3);
+	background-clip: padding-box;
 }
 
 .wy-msg__empty {
@@ -335,9 +358,13 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 /* ------------------------------------------------------------------ 原生通知条在面板里的重排 */
 
 /*
- * 这些 `.notice` 是 WordPress 核心与各插件原样输出的，自带白底、左侧 4px 色条、
- * 外边距 5px 15px，放在 380px 的面板里会又挤又歪。这里只做「压平 + 统一留白」，
+ * 这些 `.notice` 是 WordPress 核心与各插件原样输出的，自带白底、左侧 4px 语义色条、
+ * 外边距 5px 15px，放在 400px 的面板里会又挤又歪。这里只做「压平 + 统一留白」，
  * 不改内容结构 —— 链接、按钮、表单都还是它们自己的。
+ *
+ * 左侧那道色条刻意**不要**：一屏摞四五条时，红 / 黄 / 绿几种竖条并排下来像一排
+ * 书签，先抢走注意力的是颜色而不是正文；而这些通知的语义本来就写在内容里
+ * （「版本过低」「已更新」），卡片留中性描边，严重程度让内容自己说。
  *
  * 用 !important 的原因：核心 `.notice` 的规则里带 `div.notice` 之类的高特异性写法，
  * 而且子比主题的后台 CSS 也会插一脚。面板是固定尺寸的容器，样式必须可预期。
@@ -348,16 +375,15 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 .wy-msg__body .update-nag {
 	position: relative;
 	box-sizing: border-box;
-	margin: 0 0 8px !important;
-	padding: 10px 34px 10px 12px !important;
+	margin: 0 0 var(--wy-s-2, 8px) !important;
+	padding: 12px 32px 12px 14px !important;
 	border: 1px solid var(--wy-c-border) !important;
-	border-left: 3px solid var(--wy-c-info) !important;
-	border-radius: var(--wy-r-md, 10px) !important;
+	border-radius: var(--wy-r-lg, 12px) !important;
 	background: var(--wy-c-surface) !important;
 	box-shadow: none !important;
 	color: var(--wy-c-text) !important;
 	font-size: var(--wy-fs-md, 12.5px) !important;
-	line-height: 1.55 !important;
+	line-height: 1.6 !important;
 }
 
 /* 最后一条不要再留底边距，否则滚动区底部会多出一截空白 */
@@ -396,38 +422,20 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 	line-height: 1.4 !important;
 }
 
-.wy-msg__body .notice a,
-.wy-msg__body .updated a,
-.wy-msg__body .error a {
+.wy-msg__body .notice a:not(.button),
+.wy-msg__body .updated a:not(.button),
+.wy-msg__body .error a:not(.button),
+.wy-msg__body .update-nag a:not(.button) {
 	color: var(--wy-c-link) !important;
-}
-
-/* 语义色只落在左侧那道色条上：整块染底在 380px 的窄面板里会显得很吵 */
-.wy-msg__body .notice-success,
-.wy-msg__body .updated {
-	border-left-color: var(--wy-c-ok) !important;
-}
-
-.wy-msg__body .notice-warning,
-.wy-msg__body .update-nag {
-	border-left-color: var(--wy-c-warn) !important;
-}
-
-.wy-msg__body .notice-error,
-.wy-msg__body .error {
-	border-left-color: var(--wy-c-err) !important;
-}
-
-.wy-msg__body .notice-info {
-	border-left-color: var(--wy-c-info) !important;
 }
 
 /* 核心的关闭按钮（common.js 动态追加）定位在右上角，尺寸按面板收一档 */
 .wy-msg__body .notice-dismiss {
 	position: absolute;
-	top: 2px;
-	right: 2px;
-	padding: 8px;
+	top: 4px;
+	right: 4px;
+	padding: 6px;
+	border-radius: var(--wy-r-xs, 6px);
 	color: var(--wy-c-text-3);
 }
 
@@ -436,14 +444,87 @@ body.wy-sidebar-active #wpadminbar #wp-admin-bar-wanyesea-ui-msg .wy-msg__badge[
 	color: var(--wy-c-text);
 }
 
-/* 通知里偶尔有按钮 / 输入框，别让它们撑破面板 */
+/*
+ * 通知里的按钮：核心 `.button` 是 3px 圆角 / 13px 字号，摆在 12px 圆角的卡片里
+ * 像两个时代的控件。几何补齐到令牌刻度，配色收成两档 ——
+ * 描边（次要）与实心强调色（主要），通知里出现的按钮基本就这两种。
+ */
 .wy-msg__body .notice .button,
 .wy-msg__body .notice button:not(.notice-dismiss),
-.wy-msg__body .updated .button {
-	max-width: 100%;
-	white-space: normal;
+.wy-msg__body .updated .button,
+.wy-msg__body .error .button,
+.wy-msg__body .update-nag .button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
 	height: auto;
+	min-height: 26px;
+	max-width: 100%;
+	margin: 0;
+	padding: 3px 10px;
+	border: 1px solid var(--wy-c-border-strong);
+	border-radius: var(--wy-r-sm, 8px);
+	background: var(--wy-c-surface);
+	color: var(--wy-c-text);
+	font-family: inherit;
+	font-size: var(--wy-fs-md, 12.5px);
+	font-weight: var(--wy-fw-medium, 500);
 	line-height: 1.5;
+	white-space: normal;
+	text-decoration: none;
+	text-shadow: none;
+	box-shadow: none;
+	cursor: pointer;
+	transition: background-color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            border-color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            color var(--wy-dur-1, 120ms) var(--wy-ease, ease),
+	            transform var(--wy-dur-1, 120ms) var(--wy-ease, ease);
+}
+
+.wy-msg__body .notice .button:hover,
+.wy-msg__body .notice button:not(.notice-dismiss):hover,
+.wy-msg__body .updated .button:hover {
+	border-color: var(--wy-accent);
+	background: var(--wy-c-state-hover);
+	color: var(--wy-c-text);
+}
+
+.wy-msg__body .notice .button:active,
+.wy-msg__body .notice button:not(.notice-dismiss):active {
+	transform: translateY(1px);
+}
+
+/*
+ * 主按钮走强调色，压在色块上的字色取 `--wy-a-ink`（深色下自动翻成深字）。
+ * 悬停不提亮底色而是 filter 一档 —— 强调色可以是注册表里的任意 hex，
+ * 自己混出来的 hover 色未必还有对比度。
+ */
+.wy-msg__body .notice .button-primary,
+.wy-msg__body .updated .button-primary,
+.wy-msg__body .error .button-primary,
+.wy-msg__body .update-nag .button-primary {
+	border-color: var(--wy-accent);
+	background: var(--wy-accent);
+	color: var(--wy-a-ink, var(--wy-c-state-ink));
+}
+
+.wy-msg__body .notice .button-primary:hover,
+.wy-msg__body .updated .button-primary:hover,
+.wy-msg__body .error .button-primary:hover,
+.wy-msg__body .update-nag .button-primary:hover {
+	border-color: var(--wy-accent);
+	background: var(--wy-accent);
+	color: var(--wy-a-ink, var(--wy-c-state-ink));
+	filter: brightness(1.06);
+}
+
+.wy-msg__body .notice .button:focus-visible,
+.wy-msg__body .notice button:not(.notice-dismiss):focus-visible,
+.wy-msg__body .updated .button:focus-visible {
+	outline: var(--wy-ring-width, 2px) solid var(--wy-ring-color, var(--wy-accent));
+	outline-offset: var(--wy-ring-offset, 1px);
+	box-shadow: none;
 }
 
 .wy-msg__body .notice input[type="text"],

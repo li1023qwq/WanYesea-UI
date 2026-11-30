@@ -6,7 +6,8 @@
  * 职责边界（预览面板已移除后剩下这些）：
  * - 宽度：滑块与数字输入框互相同步，提交仍走表单（这里不写任何数据）；
  * - 分组顺序：用 ↑ ↓ 搬 DOM 并给隐藏域重新编号；
- * - 归类表筛选：纯前端过滤，不涉及保存。
+ * - 归类表筛选：纯前端过滤，不涉及保存；
+ * - 备份操作：提交前给恢复、删除与导入操作明确确认。
  *
  * 所有真实生效都靠表单提交，JS 只负责「让人改得顺手」。
  */
@@ -146,7 +147,6 @@
 
 		var up = target.closest('[data-wy-up]');
 		var down = target.closest('[data-wy-down]');
-
 		if (!up && !down) {
 			return;
 		}
@@ -203,6 +203,17 @@
 		}
 	});
 
+	/* ------------------------------------------------------------ 备份操作 */
+
+	$$('form[data-wy-confirm]', root).forEach(function (backupForm) {
+		on(backupForm, 'submit', function (event) {
+			var message = backupForm.getAttribute('data-wy-confirm') || '确认继续吗？';
+			if (!window.confirm(message)) {
+				event.preventDefault();
+			}
+		});
+	});
+
 	/* ------------------------------------------------------------ 提交反馈 */
 
 	/*
@@ -212,45 +223,45 @@
 	 * 于是最常见的反应是再点一次，等于提交两遍。
 	 *
 	 * 这里做两件事：
-	 * 1. 给两个提交按钮（页头 + 粘底）同时加 .is-loading（转圈样式在
-	 *    states.css），让「正在保存」看得见；
+	 * 1. 给提交按钮加 .is-loading（转圈样式在 states.css），让「正在保存」看得见；
 	 * 2. 顺手禁掉按钮，物理上挡住重复提交。
 	 *
 	 * 刻意**不** preventDefault —— 提交必须照常发生。
 	 */
-	var form = $('#wy-set-form', root) || $('form', root);
-	var submitBtns = form ? $$('button[type="submit"], input[type="submit"]', form) : [];
+	var submitForms = $$('form:not([data-wy-confirm])', root);
 
-	function markSaving(on) {
-		submitBtns.forEach(function (btn) {
-			btn.classList.toggle('is-loading', !!on);
+	function markSaving(form, loading) {
+		$$('button[type="submit"], input[type="submit"]', form).forEach(function (btn) {
+			btn.classList.toggle('is-loading', !!loading);
 
 			/*
 			 * 带 name 的提交按钮，其 value 是要随表单一起提交的 ——
 			 * 禁掉它会导致该字段丢失。这种按钮只转圈、不禁用。
-			 * 本页两个保存按钮都没有 name，所以实际都会被禁；
-			 * 这里是为将来或主题覆盖模板留的安全边界。
 			 */
-			btn.disabled = !!on && !btn.getAttribute('name');
+			btn.disabled = !!loading && !btn.getAttribute('name');
 		});
 	}
 
-	on(form, 'submit', function () {
-		markSaving(true);
+	submitForms.forEach(function (form) {
+		on(form, 'submit', function () {
+			markSaving(form, true);
 
-		/*
-		 * 保险丝：某些浏览器（尤其是 bfcache 回退、或 POST 被中断）不会真的
-		 * 离开当前页。等 8 秒还没跳转就恢复按钮，免得页面卡在「永远转圈」。
-		 */
-		window.setTimeout(function () {
-			markSaving(false);
-		}, 8000);
+			/*
+			 * 保险丝：某些浏览器（尤其是 bfcache 回退、或 POST 被中断）不会真的
+			 * 离开当前页。等 8 秒还没跳转就恢复按钮，免得页面卡在「永远转圈」。
+			 */
+			window.setTimeout(function () {
+				markSaving(form, false);
+			}, 8000);
+		});
 	});
 
 	// 从 bfcache 恢复时按钮可能仍停在 loading 态，回来就复位
 	on(window, 'pageshow', function (event) {
 		if (event.persisted) {
-			markSaving(false);
+			submitForms.forEach(function (form) {
+				markSaving(form, false);
+			});
 		}
 	});
 

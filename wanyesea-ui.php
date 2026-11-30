@@ -27,6 +27,10 @@ define('WANYESEA_UI_FILE', __FILE__);
 define('WANYESEA_UI_PATH', plugin_dir_path(__FILE__));
 define('WANYESEA_UI_URL', plugins_url('', __FILE__));
 define('WANYESEA_UI_SLUG', 'wanyesea');
+define('WANYESEA_UI_GROUPS_SLUG', 'wanyesea-groups');
+define('WANYESEA_UI_CLASSIFICATION_SLUG', 'wanyesea-classification');
+define('WANYESEA_UI_MAINTENANCE_SLUG', 'wanyesea-maintenance');
+define('WANYESEA_UI_UPDATE_SLUG', 'wanyesea-update');
 /** 二级面板页 slug：不挂在任何菜单下，只在点卡片时被访问 */
 define('WANYESEA_UI_PANEL_SLUG', 'wanyesea-panel');
 /** WanYesea 仪表盘（默认落地；系统仪表盘仍为 index.php） */
@@ -53,6 +57,8 @@ function wanyesea_ui_bootstrap()
         'includes/subnav.php',
         'includes/notices.php',
         'includes/settings.php',
+        'includes/maintenance.php',
+        'includes/github-updater.php',
         'includes/assets.php',
         'includes/front.php',
     );

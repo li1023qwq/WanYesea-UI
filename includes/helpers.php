@@ -108,7 +108,8 @@ function wanyesea_ui_option($key = '', $default = null)
  */
 function wanyesea_ui_update_options($options)
 {
-    $options = wanyesea_ui_normalize_options($options);
+    $options              = wanyesea_ui_normalize_options($options);
+    $options['_version']  = WANYESEA_UI_VERSION;
 
     $GLOBALS['wanyesea_ui_options'] = $options;
 

@@ -14,16 +14,19 @@ WanYesea-UI provides a card-style WordPress admin navigation shell and shared UI
 - Follow the WordPress admin color scheme, or choose light/dark mode. The dark style also covers common admin components and Zibll CSF settings screens.
 - Offer dashboard cards, an optional companion-plugin registry, and an opt-in front-end component/token layer.
 - Switch back to the native WordPress sidebar for the current user with `?wy_sidebar=off`; restore it with `?wy_sidebar=on`.
+- Split settings into native WordPress submenus for general settings, group ordering, menu classification, update checks/changelog, and backups/imports. Saving one section preserves the settings owned by the others.
+- Check the fixed GitHub Releases repository for updates through WordPress's native upgrader. Only the workflow-built `WanYesea-UI.zip` asset from a formal release is eligible; drafts, prereleases, source archives, and arbitrary download URLs are rejected.
+- Display the bundled changelog alongside update checks; create, restore, and delete UI-setting snapshots, or import/export marked JSON settings. Imports and restores automatically snapshot the current configuration first, with the newest 20 backups retained.
 
 ## Install and configure
 
 Requires **WordPress 5.4+ and PHP 7.0+**. No Composer/npm runtime packages or other WanYesea plugins are required. The minimum-version combinations have not all been verified on a live site.
 
 1. Download `WanYesea-UI.zip` from [Releases](https://github.com/li1023qwq/WanYesea-UI/releases). Upload it via **Plugins → Add New → Upload Plugin** and activate. Before the first release, you can instead place the source directory at `wp-content/plugins/WanYesea-UI/` and activate it.
-2. Open the **基础UI插件** settings page to configure colors, sidebar width, top navigation, notifications, and menu grouping. The settings UI is currently in Chinese.
+2. Open **基础UI插件** and use its General Settings, Group Management, Menu Classification, Check Updates & Changelog, and Backups & Imports submenus. When a newer release is found, install it with WordPress's native **Update now** action on the Plugins page.
 3. To recover the native menu, append `?wy_sidebar=off` to an admin URL (or `&wy_sidebar=off` if it already has query parameters), or deactivate the plugin.
 
-On uninstall, plugin settings and its cache entries are removed. Per-user sidebar preferences are retained by default unless the `purge_on_uninstall` option is set to true (there is currently no settings-page control for this option); other plugins' data is not removed. See [`uninstall.php`](uninstall.php).
+On uninstall, plugin settings, configuration backups, and cache entries are removed. Per-user sidebar preferences are retained by default unless the `purge_on_uninstall` option is set to true (there is currently no settings-page control for this option); other plugins' data is not removed. See [`uninstall.php`](uninstall.php).
 
 ## Optional integrations
 
