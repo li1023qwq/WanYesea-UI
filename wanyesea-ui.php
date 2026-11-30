@@ -3,7 +3,7 @@
  * Plugin Name: 晚夜深秋·基础UI插件
  * Plugin URI: https://github.com/li1023qwq/WanYesea-UI
  * Description: 为 WordPress 后台提供卡片式侧边栏、分组导航、通知面板和深色模式，并为 WanYesea 系列插件提供可选的前台组件样式。
- * Version: 1.8.0
+ * Version: 1.8.1
  * Requires at least: 5.4
  * Requires PHP: 7.0
  * Author: 晚夜深秋
@@ -22,7 +22,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('WANYESEA_UI_VERSION', '1.8.0');
+define('WANYESEA_UI_VERSION', '1.8.1');
 define('WANYESEA_UI_FILE', __FILE__);
 define('WANYESEA_UI_PATH', plugin_dir_path(__FILE__));
 define('WANYESEA_UI_URL', plugins_url('', __FILE__));

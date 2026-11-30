@@ -1,6 +1,6 @@
 # WanYesea-UI · WordPress Admin UI
 
-**[简体中文](README.md)** · Version **1.8.0** · [GPLv2 or later](LICENSE)
+**[简体中文](README.md)** · Version **1.8.1** · [GPLv2 or later](LICENSE)
 
 WanYesea-UI provides a card-style WordPress admin navigation shell and shared UI components for optional WanYesea companion plugins. It works on its own, without changes to WordPress core, the theme, or other plugins. Some admin pages have additional styling for the Zibll theme, but Zibll is **not required**.
 

@@ -65,8 +65,51 @@ $wy_release = $wy_status['release'];
             </div>
 
             <p>
-                <a class="button button-primary" href="<?php echo esc_url(WanYesea_UI_Github_Updater::manual_check_url()); ?>">检查 GitHub 更新</a>
+                <button
+                    class="button button-primary"
+                    type="button"
+                    id="wanyesea-ui-check-github-update"
+                    data-url="<?php echo esc_url(admin_url('admin-ajax.php')); ?>"
+                    data-nonce="<?php echo esc_attr(wp_create_nonce('wanyesea_ui_check_github_update')); ?>"
+                >检查 GitHub 更新</button>
             </p>
+            <script>
+                (function () {
+                    var button = document.getElementById('wanyesea-ui-check-github-update');
+                    if (!button) {
+                        return;
+                    }
+
+                    button.addEventListener('click', async function () {
+                        var originalText = button.textContent;
+                        button.disabled = true;
+                        button.textContent = '正在检查…';
+
+                        try {
+                            var response = await fetch(button.dataset.url, {
+                                method: 'POST',
+                                credentials: 'same-origin',
+                                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                                body: new URLSearchParams({
+                                    action: 'wanyesea_ui_check_github_update',
+                                    _ajax_nonce: button.dataset.nonce
+                                })
+                            });
+                            var result = await response.json();
+
+                            if (!response.ok || !result.success) {
+                                throw new Error(result.data && result.data.message ? result.data.message : '检查更新失败，请稍后重试。');
+                            }
+
+                            window.location.reload();
+                        } catch (error) {
+                            button.disabled = false;
+                            button.textContent = originalText;
+                            window.alert(error.message || '检查更新失败，请稍后重试。');
+                        }
+                    });
+                }());
+            </script>
         </div>
     </section>
 

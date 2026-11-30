@@ -33,6 +33,7 @@ final class WanYesea_UI_Github_Updater
         add_filter('plugins_api', array(__CLASS__, 'filter_plugin_information'), 10, 3);
         add_filter('plugin_action_links_' . plugin_basename(WANYESEA_UI_FILE), array(__CLASS__, 'plugin_action_links'));
         add_action('admin_post_wanyesea_ui_check_github_update', array(__CLASS__, 'handle_manual_check'));
+        add_action('wp_ajax_wanyesea_ui_check_github_update', array(__CLASS__, 'handle_manual_check_ajax'));
         add_action('admin_notices', array(__CLASS__, 'render_notice'));
     }
 
@@ -244,6 +245,26 @@ final class WanYesea_UI_Github_Updater
 
         wp_safe_redirect(menu_page_url(WANYESEA_UI_UPDATE_SLUG, false));
         exit;
+    }
+
+    /**
+     * 异步手动检查请求。
+     *
+     * @return void
+     */
+    public static function handle_manual_check_ajax()
+    {
+        if (!current_user_can('update_plugins')) {
+            wp_send_json_error(array('message' => __('您没有权限执行此操作。', 'wanyesea-ui')), 403);
+        }
+
+        check_ajax_referer('wanyesea_ui_check_github_update');
+
+        self::refresh_available_update();
+        delete_site_transient('update_plugins');
+        wp_update_plugins();
+
+        wp_send_json_success();
     }
 
     /**
