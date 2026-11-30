@@ -192,7 +192,7 @@ assert_true(
     '拆分设置保存按页面字段处理'
 );
 assert_true(
-    false !== strpos($settings, "$out['_version']  = WANYESEA_UI_VERSION")
+    false !== strpos($settings, "\$out['_version']  = WANYESEA_UI_VERSION")
         && false !== strpos($settings, 'array_key_exists(\'order\', $input) || array_key_exists(\'overrides\', $input)'),
     '完整配置写入保留版本标记并优先于页面局部标记'
 );
@@ -216,7 +216,7 @@ assert_true(
     '更新器仅采用正式 Release 指定资产，不回退源码压缩包'
 );
 assert_true(
-    false !== strpos($updater, "$host === 'github.com'")
+    false !== strpos($updater, "\$host === 'github.com'")
         && false !== strpos($updater, "'/releases/download/'"),
     '更新包下载地址限定为固定 GitHub Release 路径'
 );
